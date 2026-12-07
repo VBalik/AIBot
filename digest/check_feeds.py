@@ -70,10 +70,29 @@ def check_social(feed: dict, row: dict) -> dict:
     return row
 
 
+def check_brief(feed: dict, row: dict) -> dict:
+    """Сводка дня: сколько текста дают официальные списки изменений и новости компаний."""
+    import brief
+    got = []
+    for vendor, kind, url in brief.OFFICIAL:
+        try:
+            raw = brief.http_get(url)
+            n = len(brief.trafilatura.extract(raw, favor_recall=True) or "") if kind == "page" else len(brief.feedparser.parse(raw).entries)
+        except Exception as exc:  # noqa: BLE001
+            n = type(exc).__name__
+        got.append(n)
+        print(f"  brief: {vendor:9} {kind:4} {n} — {url}")
+    row.update(http=200, entries=len(got), article="/".join(map(str, got)),
+               verdict=f"официальных источников с текстом: {sum(isinstance(n, int) and n > 0 for n in got)} из {len(got)}")
+    return row
+
+
 def check(feed: dict) -> dict:
     row = {"id": feed["id"], "kind": feed.get("kind", "analysis"), "name": feed.get("name", feed["id"])}
     if feed.get("kind") == "social":
         return check_social(feed, row)
+    if feed.get("kind") == "brief":
+        return check_brief(feed, row)
     if feed.get("radar"):
         return check_radar(feed, row)
     try:

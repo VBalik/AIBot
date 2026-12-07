@@ -278,4 +278,22 @@ SOCIAL = [
     },
 ]
 
-FEEDS = FEEDS + NEWS + SOCIAL
+# Вкладка «Сводка» (вторая): раз в сутки сервер сам пишет сводку о новом у Google, Anthropic, OpenAI и xAI
+# (просьба Валерия 07.12.2026, см. digest/brief.py). Это не лента: radar — чтобы её не читали как RSS.
+BRIEF = [
+    {
+        "id": "brief",
+        "kind": "brief",
+        "late": True,
+        "radar": "brief",
+        "paywall": False,
+        "symbol": "Св",
+        "name": "Сводка дня",
+        "author": "пишет ИИ по материалам за сутки",
+        "about": "Что нового у Google, Anthropic, OpenAI и xAI: модели, возможности, приёмы работы — каждое утро",
+        "url": "https://aidigestbot.netlify.app",
+        "site": "https://aidigestbot.netlify.app",
+    },
+]
+
+FEEDS = FEEDS + NEWS + SOCIAL + BRIEF

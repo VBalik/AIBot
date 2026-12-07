@@ -27,7 +27,7 @@ from sources import KINDS, SourceBook
 
 log = logging.getLogger("ai-digest")
 
-KIND_RU = {"news": "новости", "analysis": "аналитика", "social": "мнения"}
+KIND_RU = {"news": "новости", "analysis": "аналитика", "social": "мнения", "brief": "сводка"}
 # Сайты, которые цитируют часто, но это не блоги для дайджеста
 NOT_BLOGS = re.compile(
     r"(^|\.)(x\.com|twitter\.com|github\.com|arxiv\.org|youtube\.com|youtu\.be|wikipedia\.org|google\.com|"

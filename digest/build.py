@@ -58,6 +58,7 @@ import feedback as fbmod  # noqa: E402
 import review  # noqa: E402
 import radar as radarmod  # noqa: E402
 import social as socialmod  # noqa: E402
+import brief as briefmod  # noqa: E402
 import icons as iconsmod  # noqa: E402
 import telegram  # noqa: E402
 
@@ -973,7 +974,7 @@ def _x_loader(soc: "socialmod.Social", post: Post):
 def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_feed,
         extras: list[Writer] | None = None, tg: "telegram.TelegramAPI | None" = None,
         article=fetch_article, fb: "fbmod.Feedback | None" = None, autodiscover=None,
-        radar_get=None, social_get=None) -> dict:
+        radar_get=None, social_get=None, brief_get=None) -> dict:
     data.crypto = vault.meta
     rd = radarmod.Radar(data.state.setdefault("radar", {}), get=radar_get)
     soc = socialmod.Social(data.state.setdefault("social", {}), get=social_get)
@@ -997,6 +998,8 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
             key = (p.get("source"), p.get("published"))
             taken[key] = taken.get(key, 0) + 1
     for feed in sorted(data.sources.active(), key=lambda f: bool(f.get("radar"))):
+        if feed.get("kind") == "brief":
+            continue  # сводку дня сервер пишет сам (шаг 3б), это не лента
         try:
             if feed.get("kind") == "social":
                 posts = social_posts(feed, soc, cutoff)
@@ -1127,6 +1130,38 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
                         [{"id": ex.variant, "model": ex.llm.models["translate"]}]
             done[ex.variant] = done.get(ex.variant, 0) + 1
             stats["compared"] += 1
+            data.save()
+
+    # 3б. Сводка дня (digest/brief.py): раз в сутки, по официальным спискам изменений, AINews и всем вкладкам
+    bfeed = next((f for f in data.sources.active() if f.get("kind") == "brief"), None)
+    bstate = data.state.setdefault("brief", {})
+    now = _now()
+    if bfeed is not None and briefmod.due(bstate, now):
+        today = now.date().isoformat()
+        try:
+            got = briefmod.build_brief(writer.llm, data, bstate, data.sources.active(), data.state.get("radar", {}),
+                                       now, get=brief_get)
+        except Exception as exc:  # noqa: BLE001
+            log.error("Сводка дня не написана: %s", exc)
+            problem(f"Сводка дня: {exc}")
+            got = None
+        if got:
+            pid = f"brief-{today}"
+            # сводка — собственный текст сервера, не перевод чужой статьи: файл открытый, без шифрования
+            _write_json(data.full_path(pid), {"plain": True, "html": got["html"], "engine": writer.llm.name,
+                                              "model": got["model"], "written_at": _iso(now)}, compact=True)
+            data.items[pid] = {
+                "id": pid, "source": bfeed["id"], "title_en": f"Сводка за {today}", "title_ru": got["title_ru"],
+                "abstract": got["summary_ru"], "url": f"{cfg.site_url.rstrip('/')}/#/p/{pid}" if cfg.site_url else "",
+                "published": _iso(now), "added": _iso(now), "score": 10, "words_en": 0, "full": "plain",
+                "engine": writer.llm.name, "model": got["model"],
+            }
+            bstate["last_date"] = today
+            stats["brief"] = 1
+            log.info("Сводка дня: %s", got["title_ru"])
+            data.save()
+        elif now.hour >= briefmod.BRIEF_HOUR_UTC + 6:
+            bstate["last_date"] = today  # до полудня (UTC) не вышло — пропускаем день, завтра снова
             data.save()
 
     # 4. Зеркало в Telegram
