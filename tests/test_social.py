@@ -106,6 +106,9 @@ BSKY = {
                   hours=24 * 7, likes=5000),
     ],
     "emollick.bsky.social": [
+        # второй пост того же дня — меньше реакций: от автора за день берётся один
+        bsky_post("emollick.bsky.social", "e2", "Another long thought about AI in education and work, posted the same day.",
+                  hours=8, likes=150, name="Ethan Mollick"),
         bsky_post("emollick.bsky.social", "e1", LONG_RU + " ссылка: example.com/l…", hours=8, likes=200, reposts=30,
                   name="Ethan Mollick",
                   facets=[{"index": {"byteStart": len((LONG_RU + " ссылка: ").encode()), "byteEnd": len((LONG_RU + " ссылка: example.com/l…").encode())},
@@ -145,7 +148,7 @@ def check_parse():
     assert social.oembed_post(fake_get, "https://x.com/deleted/status/107") is None
 
     # ссылки Bluesky — по байтовым смещениям facets (в тексте кириллица), сокращённый адрес — полным
-    html = social.bsky_html(BSKY["emollick.bsky.social"][0]["post"]["record"])
+    html = social.bsky_html(BSKY["emollick.bsky.social"][1]["post"]["record"])
     assert '<a href="https://example.com/long/path">example.com/l…</a>' in html, html
     assert html.startswith("<p>Модели рассуждений")
 
@@ -169,7 +172,7 @@ class FakeWriter:
         assert "score_hint" in post.feed and post.feed["kind"] == "social"
         if "Intelligence Index" in post.text:
             return 5, "тест"
-        return (6 if "Qwen4-35B" in post.text else 8), "тест"
+        return (6 if "Qwen4-35B" in post.text else 8), "тест"  # 6 — анонс: ниже порога раздела 7
 
     def abstract(self, post):
         return {"title_ru": "Заголовок: " + post.feed["name"], "abstract_ru": "Пересказ своими словами."}
@@ -209,10 +212,9 @@ def check_run():
     stats = build.run(cfg, data, w, vault, fetch=no_fetch, social_get=fake_get)
     assert stats["errors"] == 0, data.state["last_run"]
     items = {it["url"]: it for it in data.items.values()}
-    # X: «deleted» без текста; AA ниже порога 6; Qwen (6) показан; Альтман, Карпатый, Распка — 8
+    # X: «deleted» без текста; AA (5) и анонс Qwen (6) ниже порога раздела 7; Альтман, Карпатый, Рашка — 8
     x = sorted(u for u, it in items.items() if it["source"] == "xposts")
-    assert x == ["https://x.com/Alibaba_Qwen/status/101", "https://x.com/karpathy/status/104",
-                 "https://x.com/rasbt/status/102", "https://x.com/sama/status/106"], x
+    assert x == ["https://x.com/karpathy/status/104", "https://x.com/rasbt/status/102", "https://x.com/sama/status/106"], x
     k = items["https://x.com/karpathy/status/104"]
     assert k["who"] == "Andrej Karpathy" and k["handle"] == "@karpathy" and k["net"] == "x" and "via" not in k, k
     # Bluesky: свежий (1 час), ответ, репост, слабый и старый — нет; кириллица и ссылки — да

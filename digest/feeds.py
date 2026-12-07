@@ -236,8 +236,8 @@ SOCIAL = [
         "radar": "x-ainews",
         "paywall": False,
         "article_min": 40,         # пост короткий: годится любой текст от 40 знаков
-        "min_score": 6,
-        "max_per_issue": 6,        # из одной сводки AINews — не больше шести постов
+        "min_score": 7,            # анонсы компаний (6) — нет: раздел для мнений и прогнозов
+        "max_per_issue": 10,       # из одной сводки AINews модель оценивает не больше десяти постов
         "lookback_days": 3,
         "score_hint": SOCIAL_SCORE_HINT,
         "symbol": "X",
@@ -254,8 +254,8 @@ SOCIAL = [
         "radar": "bluesky",
         "paywall": False,
         "article_min": 80,
-        "min_score": 6,
-        "max_per_issue": 4,        # не больше четырёх постов за день
+        "min_score": 7,
+        "max_per_issue": 6,        # модель оценивает не больше шести постов за день, от автора — один
         "lookback_days": 2,
         "min_age_hours": 6,        # реакции успевают набраться
         "min_engagement": 30,      # лайки + 2 × репосты + 3 × цитаты

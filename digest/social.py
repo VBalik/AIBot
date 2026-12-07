@@ -11,7 +11,7 @@ X отдаёт там обрезанными («…») — тогда остаё
 
 Bluesky — открытый API (public.api.bsky.app, без ключа): свежие посты (без ответов и репостов) людей из
 списка `accounts`; кандидаты — посты не моложе `min_age_hours` (реакции успели набраться), по убыванию
-реакций: лайки + 2 × репосты + 3 × цитаты.
+реакций: лайки + 2 × репосты + 3 × цитаты; от каждого автора — один пост за день.
 
 Тексты постов в state.json не хранятся (ветка публичная): там только ссылки, имена и числа; текст
 запрашивается заново, когда он нужен (оценка, перевод). Дальше посты идут обычным путём: оценка моделью
@@ -246,4 +246,12 @@ class Social:
                 found.append({"u": bsky_url(post), "h": actor, "who": (post["author"].get("displayName") or actor).strip(),
                               "e": bsky_engagement(post), "d": created, "html": html})
         floor = feed.get("min_engagement", 0)
-        return sorted((f for f in found if f["e"] >= floor), key=lambda f: -f["e"])
+        # самые активные (Моллик пишет по десятку постов в день) не должны занимать все места: у каждого автора
+        # за день — только его самый обсуждаемый пост
+        best, seen = [], set()
+        for f in sorted((f for f in found if f["e"] >= floor), key=lambda f: -f["e"]):
+            key = (f["h"], f["d"].date())
+            if key not in seen:
+                seen.add(key)
+                best.append(f)
+        return best
