@@ -115,6 +115,8 @@ button { font: inherit; color: inherit; }
 .seg button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
 .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .seg .cnt { font-weight: 500; opacity: .75; margin-left: .25rem; font-size: .8125rem; }
+/* четыре вкладки в ширину телефона: без счётчиков и чуть мельче (число текстов видно на плитке «Все») */
+@media (max-width: 33rem) { .topbar .seg .cnt { display: none; } .topbar .seg button { font-size: .875rem; padding: .5rem .125rem; } }
 
 .pager {
   flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden;
@@ -141,11 +143,11 @@ button { font: inherit; color: inherit; }
 .pane-inner.pulling { transition: none; }
 .pane-inner.settle { transition: transform .25s ease; }
 
-/* широкие экраны (iPad в альбомной ориентации, компьютер): три раздела рядом; уже — вкладки и смахивание */
-@media (min-width: 72rem) {
+/* большой монитор: четыре раздела рядом; уже (iPad, ноутбук) — вкладки и смахивание, как на телефоне */
+@media (min-width: 100rem) {
   .topbar .seg { display: none; }
   .pager { overflow-x: hidden; scroll-snap-type: none; }
-  .pane { flex: 1 1 33.3%; }
+  .pane { flex: 1 1 25%; }
   .pane + .pane { border-left: 1px solid var(--rule); }
   .pane-title { display: block; }
   .brand { font-size: 1.75rem; }
@@ -471,6 +473,7 @@ html:not(.owner) .owner-only { display: none !important; }
       <span class="status-side" id="release" title="Версия приложения и просмотры: сегодня / всего"></span></div>
     <div class="seg" role="tablist" aria-label="Разделы">
       <button type="button" role="tab" id="tab-social" data-kind="social" aria-controls="pane-social" aria-selected="false">Мнения<span class="cnt"></span></button>
+      <button type="button" role="tab" id="tab-brief" data-kind="brief" aria-controls="pane-brief" aria-selected="false">Сводка<span class="cnt"></span></button>
       <button type="button" role="tab" id="tab-news" data-kind="news" aria-controls="pane-news" aria-selected="true">Новости<span class="cnt"></span></button>
       <button type="button" role="tab" id="tab-analysis" data-kind="analysis" aria-controls="pane-analysis" aria-selected="false">Аналитика<span class="cnt"></span></button>
     </div>
@@ -484,6 +487,15 @@ html:not(.owner) .owner-only { display: none !important; }
         <div class="filters"></div>
         <p class="source-note" aria-live="polite"></p>
         <ol class="entries" aria-label="Мнения"></ol>
+      </div>
+    </section>
+    <section class="pane" id="pane-brief" data-kind="brief" role="tabpanel" aria-labelledby="tab-brief">
+      <div class="ptr" aria-hidden="true"><span class="spin"></span><span class="ptr-text">Потяните, чтобы обновить</span></div>
+      <div class="pane-inner">
+        <h2 class="pane-title">Сводка<small></small></h2>
+        <div class="filters"></div>
+        <p class="source-note" aria-live="polite"></p>
+        <ol class="entries" aria-label="Сводка"></ol>
       </div>
     </section>
     <section class="pane" id="pane-news" data-kind="news" role="tabpanel" aria-labelledby="tab-news">
@@ -553,6 +565,7 @@ html:not(.owner) .owner-only { display: none !important; }
     <div class="sheet-head"><h2 id="src-title">Источники</h2><button type="button" data-close>Готово</button></div>
     <div class="seg" role="tablist" aria-label="Раздел" id="src-tabs" style="margin: 0 0 .5rem">
       <button type="button" role="tab" data-kind="social" aria-selected="false">Мнения</button>
+      <button type="button" role="tab" data-kind="brief" aria-selected="false">Сводка</button>
       <button type="button" role="tab" data-kind="news" aria-selected="false">Новости</button>
       <button type="button" role="tab" data-kind="analysis" aria-selected="true">Аналитика</button>
     </div>
@@ -611,8 +624,9 @@ const params = new URLSearchParams(location.search);
 const DATA_BASE = params.get("data") || "https://raw.githubusercontent.com/VBalik/AIBot/data/";
 const HUES = [196, 24, 148, 262, 336, 88, 178, 46, 296, 222, 8, 120, 60];
 // «Мнения» — посты X и Bluesky (digest/social.py), вкладка первая, левее новостей (просьба Валерия 07.12.2026)
-const KINDS = ["social", "news", "analysis"];
-const KIND_RU = { social: "Мнения", news: "Новости", analysis: "Аналитика" };
+// «Сводка» — раз в сутки сервер сам пишет, что нового у Google, Anthropic, OpenAI и xAI (digest/brief.py), вкладка вторая
+const KINDS = ["social", "brief", "news", "analysis"];
+const KIND_RU = { social: "Мнения", brief: "Сводка", news: "Новости", analysis: "Аналитика" };
 const NET_RU = { x: "X", bluesky: "Bluesky" };
 const HOUR = 3600e3;
 const APP_VERSION = "1.1";  // номер выпуска: каждый выложенный выпуск страницы +1 после точки (1.0, 1.1 … 1.9, 1.10); по нему приложение узнаёт, что пора перезагрузиться
@@ -676,6 +690,7 @@ const kindOf = (it) => (SOURCES.get(it.source) || {}).kind || "analysis";
 // остаётся около 110 px; полное объяснение — во всплывающей подсказке
 const STATE_TEXT = {
   ok: "Полный перевод",
+  plain: "Полная сводка",
   pending: "Переводится",
   paywalled: "Платный текст",
   too_long: "Длинный текст",
@@ -1060,7 +1075,10 @@ function renderPane(kind) {
   $(".filters", pane).classList.toggle("filtered", f !== "all");
 
   const note = $(".source-note", pane);
-  if (f === "all" && kind === "social") {
+  $(".filters", pane).hidden = kind === "brief";
+  if (kind === "brief") {
+    note.innerHTML = `<b>Сводка</b>: каждое утро — что нового у Google, Anthropic, OpenAI и xAI: модели, возможности и приёмы работы с ИИ. Пишет ИИ по официальным спискам изменений и всему, что дайджест отобрал за сутки.`;
+  } else if (f === "all" && kind === "social") {
     note.innerHTML = `<b>Мнения</b>: что пишут о развитии ИИ влиятельные люди — самые обсуждаемые посты в X (их отбирает сводка AINews) и в Bluesky.`;
   } else if (f === "all") {
     note.innerHTML = srcs.length
@@ -1090,9 +1108,9 @@ function renderPane(kind) {
         ${tile(s, "sm")}
         <div>
           <h2 class="entry-title">${isNew ? '<span class="sr">Новое: </span>' : ""}${esc(it.title_ru)}</h2>
-          <p class="entry-meta">${esc(sourceLabel(it, s))}, ${fmtDate(it.published)}${it.net ? "" : ", " + readingTime(it.words_en)}</p>
+          <p class="entry-meta">${esc(sourceLabel(it, s))}, ${fmtDate(it.published)}${it.net || it.full === "plain" ? "" : ", " + readingTime(it.words_en)}</p>
           <p class="entry-abstract">${esc(it.abstract)}</p>
-          <p class="entry-state${it.full === "ok" ? " ok" : ""}"${STATE_HINT[it.full] ? ` title="${STATE_HINT[it.full]}"` : ""}>${STATE_TEXT[it.full] || ""}</p>
+          <p class="entry-state${it.full === "ok" || it.full === "plain" ? " ok" : ""}"${STATE_HINT[it.full] ? ` title="${STATE_HINT[it.full]}"` : ""}>${STATE_TEXT[it.full] || ""}</p>
         </div>
       </a>${rateButtons(it.id)}</li>`;
   }).join("");
@@ -1121,7 +1139,7 @@ for (const kind of KINDS) {
 
 /* ---------- два раздела: смахивание влево-вправо и переключатель ---------- */
 const pager = $("#pager");
-const wide = () => matchMedia("(min-width: 72rem)").matches;
+const wide = () => matchMedia("(min-width: 100rem)").matches;
 function markTab(kind) {
   current = kind;
   store.set("aid.kind", kind);
@@ -1294,18 +1312,22 @@ function openReader(id, push) {
   const s = SOURCES.get(it.source);
   reader.style.setProperty("--h", s ? s.hue : 176);
   $("#orig").href = it.url;
+  const isBrief = it.full === "plain";  // сводка дня: свой текст сервера, оригинала нет
+  $("#orig").hidden = isBrief;
   docEl.innerHTML = `
-    <div class="doc-source">${tile(s)}<div>${it.net
+    <div class="doc-source">${tile(s)}<div>${isBrief
+      ? `<b>${esc(s ? s.name : "Сводка дня")}</b>${esc(s ? s.author : "")}`
+      : it.net
       ? `<b>${esc(it.who || it.handle)}</b>${esc(`${it.who ? it.handle + ", " : ""}пост в ${NET_RU[it.net] || it.net}`)}`
       : `<b>${esc(it.via || (s ? s.name : it.source))}</b>${esc(it.via ? `найдено в подборке ${s ? s.name : it.source}` : s ? s.author : "")}`}</div></div>
     <h1 class="doc-title" id="doc-title">${esc(it.title_ru)}</h1>
-    <p class="doc-meta">${it.net ? fmtDate(it.published) : `${fmtDate(it.published)}, ${readingTime(it.words_en)}<br>Оригинал: <i>${esc(it.title_en)}</i>`}</p>
+    <p class="doc-meta">${it.net || isBrief ? fmtDate(it.published) : `${fmtDate(it.published)}, ${readingTime(it.words_en)}<br>Оригинал: <i>${esc(it.title_en)}</i>`}</p>
     <p class="lead">${esc(it.abstract)}</p>
     ${it.audio ? `<audio controls preload="none" src="${esc(it.audio)}"></audio>` : ""}
     <div id="full"></div>
-    <div class="doc-rate"><p>Как вам этот ${it.net ? "пост" : "текст"}?</p>${rateButtons(it.id)}</div>
-    <p class="doc-end">${it.net ? "Пост" : "Текст"}: <a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${it.net ? esc(sourceLabel(it, s))
-      : it.via ? esc(it.via) : `${esc(s ? s.author : "автор")}, ${esc(s ? s.name : "")}`}</a>.<span id="engine-line"></span></p>`;
+    <div class="doc-rate"><p>${isBrief ? "Как вам эта сводка?" : `Как вам этот ${it.net ? "пост" : "текст"}?`}</p>${rateButtons(it.id)}</div>
+    ${isBrief ? `<p class="doc-end">Сводку пишет ИИ по официальным спискам изменений компаний, сводке AINews и всему, что дайджест отобрал за сутки; источники — по ссылкам в пунктах.<span id="engine-line"></span></p>` : `<p class="doc-end">${it.net ? "Пост" : "Текст"}: <a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${it.net ? esc(sourceLabel(it, s))
+      : it.via ? esc(it.via) : `${esc(s ? s.author : "автор")}, ${esc(s ? s.name : "")}`}</a>.<span id="engine-line"></span></p>`}`;
   if (push) history.pushState({ id }, "", "#/p/" + id);
   document.body.classList.add("reading");
   reader.hidden = false;
@@ -1358,6 +1380,7 @@ async function renderFull(it, engine) {
     unavailable: `Текст пропал из ленты автора до перевода. ${orig}.`,
     error: `Перевести этот текст не получилось. ${orig}.`,
   };
+  if (it.full === "plain") return renderPlain(it, box, seq);
   if (it.full !== "ok") { box.innerHTML = `<p class="notice">${notices[it.full] || orig}</p>`; return; }
   if (!cryptoKey) cryptoKey = await savedKey();
   if (!cryptoKey) return renderUnlock(it, box);
@@ -1392,6 +1415,26 @@ async function renderFull(it, engine) {
     if (seq !== fullSeq) return;
     const n = box.querySelector(".notice");
     if (n) n.innerHTML = `Не удалось открыть перевод. Проверьте соединение и откройте текст ещё раз, или ${orig.replace("Читать", "прочитайте")}.`;
+  }
+}
+
+// сводка дня (digest/brief.py) — собственный текст сервера: файл открытый, пароль не нужен
+async function renderPlain(it, box, seq) {
+  box.innerHTML = `<p class="notice">Открываю сводку…</p>`;
+  try {
+    const r = await fetch(DATA_BASE + `full/${it.id}.json`);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const data = await r.json();
+    if (seq !== fullSeq || reader.hidden) return;
+    const prose = document.createElement("div");
+    prose.className = "prose";
+    prose.append(cleanFragment(data.html));
+    box.querySelector(".notice").replaceWith(prose);
+    $("#engine-line").textContent = ` Модель: ${modelLabel(data.model, data.engine)}${data.model ? " (" + data.model + ")" : ""}.`;
+  } catch (e) {
+    if (seq !== fullSeq) return;
+    const n = box.querySelector(".notice");
+    if (n) n.textContent = "Не удалось открыть сводку. Проверьте соединение и откройте её ещё раз.";
   }
 }
 
@@ -1733,7 +1776,7 @@ async function syncOffline() {
     try { await fetch(DATA_BASE + "feed.json?v=" + Math.floor(Date.now() / 60000), { cache: "no-store" }); } catch {}
     const files = [];
     for (const it of FEED.items) {
-      if (it.full !== "ok") continue;
+      if (it.full !== "ok" && it.full !== "plain") continue;
       files.push([it.id, `full/${it.id}.json`]);
       for (const a of it.alt || []) files.push([it.id, `full/${it.id}--${typeof a === "string" ? a : a.id}.json`]);
     }
@@ -1744,8 +1787,10 @@ async function syncOffline() {
         const r = await fetch(DATA_BASE + f);  // SW сохранит файл в кэш
         if (!r.ok) continue;
         savedItems.add(id);
+        const blob = await r.json();
+        if (blob.plain) continue;  // сводка дня: открытый текст без картинок
         if (cryptoKey) {
-          const data = JSON.parse(await gunzip(await decryptRaw(cryptoKey, await r.json())));
+          const data = JSON.parse(await gunzip(await decryptRaw(cryptoKey, blob)));
           for (const m of String(data.html).matchAll(/<img\b[^>]*\bsrc="(https:\/\/[^"]+)"/g)) images.add(m[1].replace(/&amp;/g, "&"));
         }
       } catch { /* файл недоступен — попробуем в следующий раз */ }

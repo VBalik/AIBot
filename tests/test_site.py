@@ -60,6 +60,16 @@ feed["items"] += [
      "added": "2026-12-06T09:00:00Z", "score": 7, "words_en": 30, "full": "pending", "who": "Gary Marcus",
      "handle": "@garymarcus.bsky.social", "net": "bluesky"},
 ]
+# вкладка «Сводка»: открытый файл без шифрования
+feed["sources"].append({"id": "brief", "kind": "brief", "symbol": "Св", "name": "Сводка дня", "author": "пишет ИИ по материалам за сутки",
+                        "about": "Что нового у Google, Anthropic, OpenAI и xAI", "site": "https://aidigestbot.netlify.app", "hue": 40, "active": True})
+feed["items"].append({"id": "brief-2026-12-07", "source": "brief", "title_en": "Сводка за 2026-12-07",
+                      "title_ru": "Gemini 4 Neon в Поиске и Sol в Codex", "abstract": "Google выкатил Neon в Поиск, OpenAI перевёл Codex на Sol.",
+                      "url": "https://aidigestbot.netlify.app/#/p/brief-2026-12-07", "published": "2026-12-07T05:01:00Z",
+                      "added": "2026-12-07T05:01:00Z", "score": 10, "words_en": 0, "full": "plain", "engine": "openai", "model": "gpt-6.1-sol"})
+(UI / "full" / "brief-2026-12-07.json").write_text(json.dumps({"plain": True, "engine": "openai", "model": "gpt-6.1-sol",
+    "html": '<h2>Google</h2><ul><li><p><b>Neon в Поиске</b>. Ответы сложнее. <a href="https://blog.google/x">blog.google</a></p></li></ul>'
+            '<h2>Новые приёмы</h2><ul><li><p><b>Тесты сначала</b>. Попросите агента написать тесты.</p></li></ul>'}, ensure_ascii=False))
 (UI / "feed.json").write_text(json.dumps(feed, ensure_ascii=False))
 ITEM = {it["source"]: it for it in feed["items"]}
 
@@ -147,9 +157,12 @@ with sync_playwright() as p:
     assert page.locator("#pane-analysis .entry").count() == 3
     assert page.locator("#pane-news .entry").count() == 1
     # три раздела: слева «Мнения», начинаем с новостей (вторая панель)
-    assert [b.get_attribute("data-kind") for b in page.locator(".topbar .seg button").all()] == ["social", "news", "analysis"]
+    assert [b.get_attribute("data-kind") for b in page.locator(".topbar .seg button").all()] == ["social", "brief", "news", "analysis"]
     assert page.get_attribute("#tab-news", "aria-selected") == "true"
-    assert abs(page.evaluate("document.getElementById('pager').scrollLeft") - 390) < 2
+    assert abs(page.evaluate("document.getElementById('pager').scrollLeft") - 780) < 2
+    # четыре вкладки помещаются в одну строку на iPhone
+    tabs = [page.locator(f"#tab-{k}").bounding_box() for k in ("social", "brief", "news", "analysis")]
+    assert len({round(b["y"]) for b in tabs}) == 1 and tabs[-1]["x"] + tabs[-1]["width"] <= 390, tabs
     assert page.inner_text("#tab-news .cnt") == "1" and page.inner_text("#tab-analysis .cnt") == "3"
     assert page.inner_text("#tab-social .cnt") == "2"
     assert page.inner_text("#updated").startswith("Сервер проверял источники")
@@ -169,7 +182,7 @@ with sync_playwright() as p:
 
     # переключение разделов: кнопкой и смахиванием (аналитика — справа)
     page.click("#tab-analysis")
-    page.wait_for_function("document.getElementById('pager').scrollLeft > 700")
+    page.wait_for_function("document.getElementById('pager').scrollLeft > 1100")
     assert page.get_attribute("#tab-analysis", "aria-selected") == "true"
     page.wait_for_timeout(400)
     page.screenshot(path=str(OUT / "1-list.png"))
@@ -192,7 +205,24 @@ with sync_playwright() as p:
     page.screenshot(path=str(OUT / "1h-social-reader.png"))
     page.go_back()
     page.wait_for_selector("#reader", state="hidden")
-    page.evaluate("const p = document.getElementById('pager'); p.scrollTo({left: p.clientWidth * 2}); p.dispatchEvent(new Event('scroll'))")
+    # «Сводка»: одна плитка — фильтр не нужен; открывается без пароля, оригинала нет
+    page.click("#tab-brief")
+    page.wait_for_function("document.getElementById('tab-brief').getAttribute('aria-selected') === 'true'")
+    assert page.locator("#pane-brief .entry").count() == 1 and page.is_hidden("#pane-brief .filters")
+    assert "каждое утро" in page.inner_text("#pane-brief .source-note")
+    meta = page.inner_text("#pane-brief .entry-meta")
+    assert meta.startswith("Сводка дня,") and "чтения" not in meta, meta
+    assert page.inner_text("#pane-brief .entry-state") == "Полная сводка"
+    page.wait_for_timeout(300)
+    page.screenshot(path=str(OUT / "1i-brief.png"))
+    page.click("#pane-brief .entry-title")
+    page.wait_for_selector("#reader:not([hidden]) .prose h2")
+    assert page.inner_text("#reader .prose h2") == "Google" and page.is_hidden("#orig")
+    assert "Как вам эта сводка?" in page.inner_text("#reader .doc-rate") and "Модель:" in page.inner_text("#reader .doc-end")
+    page.screenshot(path=str(OUT / "1j-brief-reader.png"))
+    page.go_back()
+    page.wait_for_selector("#reader", state="hidden")
+    page.evaluate("const p = document.getElementById('pager'); p.scrollTo({left: p.clientWidth * 3}); p.dispatchEvent(new Event('scroll'))")
     page.wait_for_function("document.getElementById('tab-analysis').getAttribute('aria-selected') === 'true'")
     assert page.evaluate("localStorage.getItem('aid.kind')") == "analysis"
 
@@ -493,7 +523,7 @@ with sync_playwright() as p:
     feed2["items"].insert(0, fresh)
     (UI / "feed.json").write_text(json.dumps(feed2, ensure_ascii=False))
     page.click("#tab-news")
-    page.wait_for_function("Math.abs(document.getElementById('pager').scrollLeft - 390) < 5")
+    page.wait_for_function("Math.abs(document.getElementById('pager').scrollLeft - 780) < 5")
     touch(page, "#pane-news", 120, 420)
     page.wait_for_selector('#pane-news .entry.is-new:has-text("Свежая новость")', timeout=10000)
     assert "1 новый текст" in page.inner_text("#toast")
@@ -575,15 +605,22 @@ with sync_playwright() as p:
     tp.wait_for_selector("#pane-news .entry")
     assert tp.is_visible(".topbar .seg") and tp.is_hidden("#pane-news .pane-title")
     tall.close()
-    # iPad горизонтально и компьютер: три раздела рядом, без переключателя, «Мнения» слева
-    wide = stub_external(browser.new_context(viewport={"width": 1180, "height": 820}, device_scale_factor=2))
+    # iPad горизонтально — тоже вкладки (четыре колонки по 290 px читать неудобно)
+    land = stub_external(browser.new_context(viewport={"width": 1180, "height": 820}, device_scale_factor=2))
+    lp = land.new_page()
+    lp.goto(URL)
+    lp.wait_for_selector("#pane-news .entry")
+    assert lp.is_visible(".topbar .seg")
+    land.close()
+    # большой монитор: четыре раздела рядом, без переключателя, «Мнения» слева, «Сводка» второй
+    wide = stub_external(browser.new_context(viewport={"width": 1680, "height": 1000}, device_scale_factor=2))
     wp = wide.new_page()
     wp.goto(URL)
     wp.wait_for_selector("#pane-news .entry")
     assert wp.is_hidden(".topbar .seg") and wp.is_visible("#pane-news .pane-title") and wp.is_visible("#pane-analysis .pane-title")
-    assert wp.is_visible("#pane-social .pane-title")
-    box_s, box_n, box_a = (wp.locator(f"#pane-{k}").bounding_box() for k in ("social", "news", "analysis"))
-    assert box_s["x"] < box_n["x"] < box_a["x"] and box_a["x"] + box_a["width"] <= 1180 + 1, (box_s, box_n, box_a)
+    assert wp.is_visible("#pane-social .pane-title") and wp.is_visible("#pane-brief .pane-title")
+    box_s, box_b, box_n, box_a = (wp.locator(f"#pane-{k}").bounding_box() for k in ("social", "brief", "news", "analysis"))
+    assert box_s["x"] < box_b["x"] < box_n["x"] < box_a["x"] and box_a["x"] + box_a["width"] <= 1680 + 1, (box_s, box_b, box_n, box_a)
     wp.wait_for_timeout(300)
     wp.screenshot(path=str(OUT / "6-ipad.png"))
     # компьютер (мышь): кнопка «Обновить» и клавиша R вместо жеста «потяните вниз»
