@@ -219,4 +219,63 @@ NEWS = [
     },
 ]
 
-FEEDS = FEEDS + NEWS
+# Вкладка «Мнения» (первая на странице): что пишут о развитии ИИ влиятельные люди — посты X и Bluesky.
+# Просьба Валерия 07.12.2026; X — бесплатно через сводку AINews, Bluesky — открытый API (см. digest/social.py).
+SOCIAL_SCORE_HINT = (
+    "Это пост в соцсети, а не статья, и раздел для него — «Мнения»: что думают о развитии ИИ влиятельные люди "
+    "(исследователи, основатели и руководители лабораторий, известные аналитики и критики). Ставь 7–10 содержательным "
+    "мнениям, прогнозам, спорным тезисам, важным наблюдениям и инсайдам о будущем ИИ и его последствиях; "
+    "6 — заметным анонсам компаний и моделей, которые активно обсуждают; 1–5 — рекламе, шуткам без мысли, "
+    "мелким техническим подробностям, ссылкам без своего мнения. Короткий пост — не недостаток."
+)
+SOCIAL = [
+    {
+        "id": "xposts",
+        "kind": "social",
+        "late": True,              # добавлен 07.12.2026, в существующий список — один раз
+        "radar": "x-ainews",
+        "paywall": False,
+        "article_min": 40,         # пост короткий: годится любой текст от 40 знаков
+        "min_score": 6,
+        "max_per_issue": 6,        # из одной сводки AINews — не больше шести постов
+        "lookback_days": 3,
+        "score_hint": SOCIAL_SCORE_HINT,
+        "symbol": "X",
+        "name": "X",
+        "author": "самые обсуждаемые посты по сводке AINews",
+        "about": "Самые обсуждаемые посты об ИИ в X: их каждый день отбирает сводка AINews, текст — из самого X",
+        "url": "https://www.latent.space/feed",
+        "site": "https://x.com",
+    },
+    {
+        "id": "bluesky",
+        "kind": "social",
+        "late": True,
+        "radar": "bluesky",
+        "paywall": False,
+        "article_min": 80,
+        "min_score": 6,
+        "max_per_issue": 4,        # не больше четырёх постов за день
+        "lookback_days": 2,
+        "min_age_hours": 6,        # реакции успевают набраться
+        "min_engagement": 30,      # лайки + 2 × репосты + 3 × цитаты
+        "score_hint": SOCIAL_SCORE_HINT,
+        "symbol": "Bs",
+        "name": "Bluesky",
+        "author": "исследователи и авторы, ушедшие из X",
+        "about": "Посты об ИИ исследователей и известных авторов в Bluesky: туда ушли многие учёные",
+        # проверены 07.12.2026 через app.bsky.actor.searchActors (Page probe)
+        "accounts": [
+            "karpathy.bsky.social", "yann-lecun.bsky.social", "yoshuabengio.bsky.social", "jeffdean.bsky.social",
+            "emollick.bsky.social", "simonwillison.net", "garymarcus.bsky.social", "melaniemitchell.bsky.social",
+            "natolambert.bsky.social", "howard.fm", "randomwalker.bsky.social", "jackclarksf.bsky.social",
+            "timnitgebru.blacksky.app", "emilymbender.bsky.social", "mmitchell.bsky.social", "thomwolf.bsky.social",
+            "sarahooker.bsky.social", "erikbryn.bsky.social", "caseynewton.bsky.social", "kyunghyuncho.bsky.social",
+            "milesbrundage.bsky.social", "hlntnr.bsky.social", "swyx.io", "hf.co", "anthropic.com",
+        ],
+        "url": "https://public.api.bsky.app",
+        "site": "https://bsky.app",
+    },
+]
+
+FEEDS = FEEDS + NEWS + SOCIAL

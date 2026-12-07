@@ -1,0 +1,249 @@
+"""Мнения: самые обсуждаемые посты об ИИ из X и Bluesky (просьба Валерия 07.12.2026).
+
+Вкладка «Мнения» (на странице — первая, левее «Новостей»). Два источника, оба бесплатные:
+
+X — через AINews. API X платный ($0,005 за пост), поэтому посты отбирает ежедневная сводка AINews
+(latent.space, она уже среди источников): в разделе «AI Twitter Recap» около 80–100 ссылок на посты в X,
+а в конце — «Top tweets (by engagement)» с числом реакций. Кандидаты выпуска: сначала посты из «Top tweets»
+по убыванию реакций, потом те, на которые сводка сослалась несколько раз. Текст поста берётся у самого X
+через его открытый сервис встраивания (publish.twitter.com/oembed: без ключа и без лимита). Длинные посты
+X отдаёт там обрезанными («…») — тогда остаётся ссылка на оригинал.
+
+Bluesky — открытый API (public.api.bsky.app, без ключа): свежие посты (без ответов и репостов) людей из
+списка `accounts`; кандидаты — посты не моложе `min_age_hours` (реакции успели набраться), по убыванию
+реакций: лайки + 2 × репосты + 3 × цитаты.
+
+Тексты постов в state.json не хранятся (ветка публичная): там только ссылки, имена и числа; текст
+запрашивается заново, когда он нужен (оценка, перевод). Дальше посты идут обычным путём: оценка моделью
+(`score_hint` — что ценно в этом разделе), абстракт (`abstract_hint` — короткий пересказ своими словами,
+он открыт всем) и полный перевод под паролем, как у статей.
+"""
+from __future__ import annotations
+
+import html as htmlmod
+import json
+import logging
+import re
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from urllib.parse import quote
+
+import httpx
+from bs4 import BeautifulSoup
+
+log = logging.getLogger("digest.social")
+
+UA = {"User-Agent": "Mozilla/5.0 (ai-digest; personal RSS reader)"}
+OEMBED = "https://publish.twitter.com/oembed?omit_script=1&dnt=true&url="
+BSKY = "https://public.api.bsky.app/xrpc/"
+KEEP_DAYS = 14
+MAX_PER_ISSUE_CANDIDATES = 16
+STATUS_RE = re.compile(r"https?://(?:www\.)?(?:x|twitter)\.com/(\w{1,15})/status/(\d+)")
+ENGAGEMENT_RE = re.compile(r"[—–-]\s*([\d.,]+)\s*([KkMm]?)\s*$")
+
+
+def http_get(url: str) -> str:
+    r = httpx.get(url, timeout=40, follow_redirects=True, headers=UA)
+    r.raise_for_status()
+    return r.text
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _day(d: datetime) -> datetime:
+    return d.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def _number(value: str, suffix: str) -> int:
+    n = float(value.replace(",", ""))
+    return int(round(n * {"k": 1e3, "m": 1e6}.get(suffix.lower(), 1)))
+
+
+# ---------------------------------------------------------------------------
+# X через AINews
+# ---------------------------------------------------------------------------
+
+def parse_recap(content: str) -> list[dict]:
+    """Кандидаты из раздела «AI Twitter Recap» выпуска AINews: [{u, h, n, e, t}] в порядке важности.
+    n — сколько раз сводка сослалась на пост, e — реакции из «Top tweets (by engagement)», t — подпись сводки."""
+    soup = BeautifulSoup(content or "", "html.parser")
+    start = next((h for h in soup.find_all(["h1", "h2"]) if "twitter recap" in h.get_text().lower()), None)
+    if start is None:
+        return []
+    level = start.name
+    stats: dict[str, dict] = {}
+    order: list[str] = []
+    in_top = False
+    for el in start.find_all_next():
+        if el.name in ("h1", "h2") and el.name <= level and el is not start:
+            break  # следующий раздел (Reddit, Discord)
+        if el.name == "p" and el.find("b") and el.get_text(strip=True) == el.find("b").get_text(strip=True):
+            in_top = "top tweets" in el.get_text().lower()  # подзаголовок группы
+            continue
+        if el.name != "a":
+            continue
+        m = STATUS_RE.match(el.get("href", ""))
+        if not m:
+            continue
+        handle, sid = m.group(1), m.group(2)
+        s = stats.get(sid)
+        if s is None:
+            s = stats[sid] = {"u": f"https://x.com/{handle}/status/{sid}", "h": handle, "n": 0, "e": 0, "t": "", "i": len(order)}
+            order.append(sid)
+        s["n"] += 1
+        if in_top:
+            li = el.find_parent("li")
+            tail = li.get_text(" ", strip=True) if li else ""
+            em = ENGAGEMENT_RE.search(tail)
+            if em:
+                s["e"] = max(s["e"], _number(em.group(1), em.group(2)))
+            label = el.get_text(" ", strip=True)
+            if label and not label.startswith("@"):
+                s["t"] = label[:120]
+    items = list(stats.values())
+    top = sorted((s for s in items if s["e"]), key=lambda s: -s["e"])
+    cited = sorted((s for s in items if not s["e"] and s["n"] >= 2), key=lambda s: (-s["n"], s["i"]))
+    return [{k: v for k, v in s.items() if k != "i"} for s in (top + cited)[:MAX_PER_ISSUE_CANDIDATES]]
+
+
+def oembed_post(get, url: str) -> dict | None:
+    """Текст поста X из сервиса встраивания: {html, who}; None — пост удалён, закрыт или сервис не ответил."""
+    try:
+        data = json.loads(get(OEMBED + quote(url, safe="")))
+    except Exception as exc:  # noqa: BLE001
+        log.info("Пост X не получен (%s): %s", url, exc)
+        return None
+    soup = BeautifulSoup(data.get("html") or "", "html.parser")
+    p = soup.find("p")
+    if p is None:
+        return None
+    for a in p.find_all("a"):
+        text = a.get_text(strip=True)
+        if text.startswith("pic.twitter.com") or text.startswith("pic.x.com"):
+            a.decompose()  # картинка или видео: на странице их нет, ссылка на оригинал рядом
+        else:
+            a.attrs = {"href": a.get("href", "")}
+    for tag in p.find_all(True):
+        if tag.name not in ("a", "br"):
+            tag.unwrap()
+    body = p.decode_contents().strip()
+    if not BeautifulSoup(body, "html.parser").get_text(strip=True):
+        return None
+    return {"html": f"<p>{body}</p>", "who": (data.get("author_name") or "").strip()}
+
+
+# ---------------------------------------------------------------------------
+# Bluesky
+# ---------------------------------------------------------------------------
+
+def bsky_html(record: dict) -> str:
+    """Текст поста Bluesky в HTML: ссылки из facets (в тексте они бывают сокращены), переносы строк."""
+    text = record.get("text") or ""
+    raw = text.encode("utf-8")
+    links = []
+    for f in record.get("facets") or []:
+        uri = next((x.get("uri") for x in f.get("features", []) if x.get("$type", "").endswith("#link")), None)
+        idx = f.get("index") or {}
+        if uri and 0 <= idx.get("byteStart", -1) < idx.get("byteEnd", -1) <= len(raw):
+            links.append((idx["byteStart"], idx["byteEnd"], uri))
+    out, pos = [], 0
+    for a, b, uri in sorted(links):
+        if a < pos:
+            continue
+        out.append(htmlmod.escape(raw[pos:a].decode("utf-8", "replace")))
+        out.append(f'<a href="{htmlmod.escape(uri, quote=True)}">{htmlmod.escape(raw[a:b].decode("utf-8", "replace"))}</a>')
+        pos = b
+    out.append(htmlmod.escape(raw[pos:].decode("utf-8", "replace")))
+    body = "".join(out).strip().replace("\n\n", "</p><p>").replace("\n", "<br>")
+    return f"<p>{body}</p>" if body else ""
+
+
+def bsky_url(post: dict) -> str:
+    rkey = post["uri"].rsplit("/", 1)[-1]
+    return f"https://bsky.app/profile/{post['author']['handle']}/post/{rkey}"
+
+
+def bsky_engagement(post: dict) -> int:
+    return int(post.get("likeCount") or 0) + 2 * int(post.get("repostCount") or 0) + 3 * int(post.get("quoteCount") or 0)
+
+
+# ---------------------------------------------------------------------------
+
+class Social:
+    """Кандидаты вкладки «Мнения». state — state.json["social"]: разобранные выпуски AINews {ссылка: {d, tw}}."""
+
+    def __init__(self, state: dict, get=None):
+        self.state = state
+        self.state.setdefault("x", {})
+        self.get = get or http_get
+
+    # --- X -----------------------------------------------------------------
+    def refresh_x(self, feed: dict, since: datetime) -> None:
+        """Разбирает новые выпуски AINews из ленты latent.space (каждый — один раз)."""
+        import feedparser
+        parsed = feedparser.parse(self.get(feed["url"]))
+        issues = self.state["x"]
+        for e in parsed.entries:
+            title = e.get("title", "")
+            link = e.get("link", "")
+            if not re.match(r"^\s*\[AINews\]", title) or not link or link in issues:
+                continue
+            try:
+                date = parsedate_to_datetime(e.get("published", "")).astimezone(timezone.utc)
+            except Exception:  # noqa: BLE001
+                continue
+            if date < since:
+                continue
+            content = (e.get("content") or [{}])[0].get("value", "") or e.get("summary", "")
+            issues[link] = {"d": date.isoformat(timespec="seconds").replace("+00:00", "Z"), "tw": parse_recap(content)}
+            log.info("AINews %s: %d кандидатов из X", date.date(), len(issues[link]["tw"]))
+        old = (_now() - timedelta(days=KEEP_DAYS)).isoformat()
+        for link in [k for k, v in issues.items() if v["d"] < old]:
+            del issues[link]
+
+    def x_candidates(self, feed: dict, since: datetime) -> list[tuple[datetime, dict]]:
+        out = []
+        for link, issue in sorted(self.state["x"].items(), key=lambda kv: kv[1]["d"], reverse=True):
+            date = datetime.fromisoformat(issue["d"].replace("Z", "+00:00"))
+            if date < since:
+                continue
+            for tw in issue["tw"]:
+                out.append((date, tw))
+        return out
+
+    # --- Bluesky -------------------------------------------------------------
+    def bsky_candidates(self, feed: dict, since: datetime) -> list[dict]:
+        """Свежие посты людей из списка: не ответы и не репосты, не моложе min_age_hours, по убыванию реакций."""
+        min_age = timedelta(hours=feed.get("min_age_hours", 6))
+        now = _now()
+        found = []
+        for actor in feed.get("accounts", []):
+            try:
+                data = json.loads(self.get(f"{BSKY}app.bsky.feed.getAuthorFeed?actor={quote(actor)}"
+                                           f"&filter=posts_no_replies&limit=30"))
+            except Exception as exc:  # noqa: BLE001
+                log.info("Bluesky %s недоступен: %s", actor, exc)
+                continue
+            for item in data.get("feed", []):
+                if item.get("reason"):  # репост чужого поста
+                    continue
+                post = item.get("post") or {}
+                record = post.get("record") or {}
+                if record.get("reply") or post.get("author", {}).get("handle") != actor:
+                    continue
+                try:
+                    created = datetime.fromisoformat(record["createdAt"].replace("Z", "+00:00")).astimezone(timezone.utc)
+                except Exception:  # noqa: BLE001
+                    continue
+                if created < since or now - created < min_age:
+                    continue
+                html = bsky_html(record)
+                ext = ((post.get("embed") or {}).get("external") or {})
+                if ext.get("uri") and ext.get("title"):
+                    html += f'<p><a href="{htmlmod.escape(ext["uri"], quote=True)}">{htmlmod.escape(ext["title"])}</a></p>'
+                found.append({"u": bsky_url(post), "h": actor, "who": (post["author"].get("displayName") or actor).strip(),
+                              "e": bsky_engagement(post), "d": created, "html": html})
+        floor = feed.get("min_engagement", 0)
+        return sorted((f for f in found if f["e"] >= floor), key=lambda f: -f["e"])

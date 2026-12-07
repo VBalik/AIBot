@@ -1,0 +1,257 @@
+"""Вкладка «Мнения»: посты X по сводке AINews и посты Bluesky.
+
+    python tests/test_social.py
+
+Без сети и без настоящих моделей: лента latent.space, сервис встраивания X, API Bluesky и модель подменены.
+"""
+import json
+import sys
+import tempfile
+from datetime import datetime, timedelta, timezone
+from email.utils import format_datetime
+from pathlib import Path
+from urllib.parse import unquote
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "digest"))
+
+import build  # noqa: E402
+import review  # noqa: E402
+import social  # noqa: E402
+from sources import SourceBook  # noqa: E402
+import feeds  # noqa: E402
+
+NOW = datetime.now(timezone.utc).replace(microsecond=0)
+
+
+def a(handle, sid, text=None):
+    return (f'<a href="https://x.com/{handle}/status/{sid}?utm_source=latent.space&amp;utm_medium=ainews" '
+            f'target="_blank">{text or "@" + handle}</a>')
+
+
+# вёрстка выпуска AINews: h1-разделы, группы — <p><b>…</b></p>, в конце Top tweets с числом реакций
+RECAP = f"""<div><h1>AI Twitter Recap</h1></div>
+<div><p><b>Open models</b></p></div><div><ul>
+ <li><p><b>Release</b>: Alibaba released {a("Alibaba_Qwen", 101, "Qwen4")} ({a("rasbt", 102)}).</p></li>
+ <li><p><b>Eval</b>: scores ({a("rasbt", 102)}, {a("ArtificialAnlys", 103, "AA")}); cost ({a("ArtificialAnlys", 103, "AA")}).</p></li>
+</ul></div>
+<div><p><b>Opinions</b></p></div><div><ul>
+ <li><p><b>Karpathy</b>: thoughts on agents ({a("karpathy", 104)}); echoed by ({a("karpathy", 104)}) and ({a("karpathy", 104)}).</p></li>
+ <li><p><b>Once</b>: mentioned once ({a("someone", 105)}).</p></li>
+</ul></div>
+<div><p><b>Top tweets (by engagement)</b></p></div><div><ul>
+ <li><p>{a("Alibaba_Qwen", 101, "Qwen4 open-weight release")} — 27.7K </p></li>
+ <li><p>{a("sama", 106, "Altman on the next decade")} — 1.2M </p></li>
+ <li><p>{a("deleted", 107, "A deleted post")} — 900 </p></li>
+</ul></div><hr>
+<div id="ai-reddit-recap"><h1>AI Reddit Recap</h1><p>{a("reddit", 999)} {a("reddit", 999)}</p></div>"""
+
+
+def latent_feed() -> str:
+    def item(title, link, days, content):
+        return (f"<item><title>{title}</title><link>{link}</link><guid>{link}</guid>"
+                f"<pubDate>{format_datetime(NOW - timedelta(days=days))}</pubDate>"
+                f"<content:encoded><![CDATA[{content}]]></content:encoded></item>")
+    items = (item("[AINews] Qwen4 is here", "https://www.latent.space/p/ainews-qwen4", 0, RECAP)
+             + item("The Case for AI Systems Engineering", "https://www.latent.space/p/ai-systems", 0, "<p>essay</p>")
+             + item("[AINews] Old issue", "https://www.latent.space/p/ainews-old", 9, RECAP))
+    return ('<?xml version="1.0"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">'
+            f"<channel><title>Latent.Space</title>{items}</channel></rss>")
+
+
+TWEETS = {
+    "101": ("Qwen", "We release Qwen4-35B-A3B under Apache 2.0. "),
+    "106": ("Sam Altman", "The next decade of AI will look nothing like the last one; "),
+    "104": ("Andrej Karpathy", "Agents are the new IDE, and most people have not noticed yet. "),
+    "103": ("Artificial Analysis", "Qwen4 scores 25 on our Intelligence Index. "),
+    "102": ("Sebastian Raschka", "Gated DeltaNet in 30 of 40 layers. "),
+}
+
+
+def oembed(url: str) -> str:
+    sid = url.rsplit("/", 1)[-1]
+    if sid not in TWEETS:
+        raise RuntimeError("404 Not Found")  # пост удалён
+    who, text = TWEETS[sid]
+    html = (f'<blockquote class="twitter-tweet" data-dnt="true"><p lang="en" dir="ltr">{text}'
+            f'<a href="https://t.co/abc">https://t.co/abc</a> <a href="https://t.co/pic">pic.twitter.com/pic</a></p>'
+            f'&mdash; {who} (@h) <a href="https://x.com/h/status/{sid}?ref_src=twsrc%5Etfw">December 4, 2026</a></blockquote>\n')
+    return json.dumps({"url": url, "author_name": who, "html": html, "provider_name": "X"})
+
+
+def bsky_post(handle, rkey, text, hours, likes=0, reposts=0, quotes=0, reply=False, facets=None, name=None):
+    record = {"text": text, "createdAt": (NOW - timedelta(hours=hours)).isoformat().replace("+00:00", "Z")}
+    if reply:
+        record["reply"] = {"parent": {}}
+    if facets:
+        record["facets"] = facets
+    return {"post": {"uri": f"at://did:plc:x/app.bsky.feed.post/{rkey}", "author": {"handle": handle, "displayName": name or handle},
+                     "record": record, "likeCount": likes, "repostCount": reposts, "quoteCount": quotes}}
+
+
+LONG_RU = "Модели рассуждений меняют всё: " + "мысль " * 20
+BSKY = {
+    "garymarcus.bsky.social": [
+        bsky_post("garymarcus.bsky.social", "g1", "Scaling has hit a wall, and here is the evidence nobody wants to look at. " * 2,
+                  hours=20, likes=400, reposts=60, quotes=20, name="Gary Marcus"),
+        bsky_post("garymarcus.bsky.social", "g2", "Too fresh: just posted and nobody reacted yet, but it is long enough to count.",
+                  hours=1, likes=900),
+        bsky_post("garymarcus.bsky.social", "g3", "A reply in a thread that is long enough to be a post on its own, really.",
+                  hours=10, likes=500, reply=True),
+        {**bsky_post("someoneelse.bsky.social", "r1", "Reposted text from someone else that is long enough to be a post.",
+                     hours=10, likes=999), "reason": {"$type": "app.bsky.feed.defs#reasonRepost"}},
+        bsky_post("garymarcus.bsky.social", "g4", "Low engagement post that is long enough to be considered by the filter.",
+                  hours=10, likes=3),
+        bsky_post("garymarcus.bsky.social", "g5", "Old post from last week that is long enough to be considered by the filter.",
+                  hours=24 * 7, likes=5000),
+    ],
+    "emollick.bsky.social": [
+        bsky_post("emollick.bsky.social", "e1", LONG_RU + " ссылка: example.com/l…", hours=8, likes=200, reposts=30,
+                  name="Ethan Mollick",
+                  facets=[{"index": {"byteStart": len((LONG_RU + " ссылка: ").encode()), "byteEnd": len((LONG_RU + " ссылка: example.com/l…").encode())},
+                           "features": [{"$type": "app.bsky.richtext.facet#link", "uri": "https://example.com/long/path"}]}]),
+    ],
+}
+GETS = []
+
+
+def fake_get(url: str) -> str:
+    GETS.append(url)
+    if url == "https://www.latent.space/feed":
+        return latent_feed()
+    if url.startswith(social.OEMBED):
+        return oembed(unquote(url[len(social.OEMBED):]))
+    if "getAuthorFeed" in url:
+        actor = unquote(url.split("actor=")[1].split("&")[0])
+        if actor not in BSKY:
+            raise RuntimeError("400 Profile not found")
+        return json.dumps({"feed": BSKY[actor]})
+    raise AssertionError(f"неожиданный запрос {url}")
+
+
+def check_parse():
+    tw = social.parse_recap(RECAP)
+    # Top tweets по реакциям (1.2M > 27.7K > 900), затем процитированные несколько раз (karpathy 3, rasbt 2);
+    # один раз упомянутые и ссылки из раздела Reddit — нет; метки utm срезаны
+    assert [t["h"] for t in tw] == ["sama", "Alibaba_Qwen", "deleted", "karpathy", "rasbt", "ArtificialAnlys"], tw
+    assert tw[0] == {"u": "https://x.com/sama/status/106", "h": "sama", "n": 1, "e": 1200000, "t": "Altman on the next decade"}
+    assert tw[1]["e"] == 27700 and tw[1]["n"] == 2 and tw[3]["n"] == 3 and tw[3]["t"] == ""
+    assert social.parse_recap("<p>no recap</p>") == []
+
+    got = social.oembed_post(fake_get, "https://x.com/karpathy/status/104")
+    assert got["who"] == "Andrej Karpathy"
+    assert got["html"].startswith("<p>Agents are the new IDE") and "pic.twitter.com" not in got["html"], got
+    assert '<a href="https://t.co/abc">' in got["html"] and "December 4" not in got["html"]
+    assert social.oembed_post(fake_get, "https://x.com/deleted/status/107") is None
+
+    # ссылки Bluesky — по байтовым смещениям facets (в тексте кириллица), сокращённый адрес — полным
+    html = social.bsky_html(BSKY["emollick.bsky.social"][0]["post"]["record"])
+    assert '<a href="https://example.com/long/path">example.com/l…</a>' in html, html
+    assert html.startswith("<p>Модели рассуждений")
+
+
+class FakeLLM:
+    name = "fake"
+    models = {"translate": "fake-translate"}
+
+
+class FakeWriter:
+    """Модель: пост Qwen — анонс (6), Artificial Analysis — 5 (ниже порога), остальные — 8."""
+
+    def __init__(self):
+        self.llm = FakeLLM()
+        self.variant = "fake"
+        self.scored = []
+
+    def score(self, post):
+        assert post.text, post.url  # текст поста получен до оценки
+        self.scored.append(post.url)
+        assert "score_hint" in post.feed and post.feed["kind"] == "social"
+        if "Intelligence Index" in post.text:
+            return 5, "тест"
+        return (6 if "Qwen4-35B" in post.text else 8), "тест"
+
+    def abstract(self, post):
+        return {"title_ru": "Заголовок: " + post.feed["name"], "abstract_ru": "Пересказ своими словами."}
+
+    def translate(self, post):
+        assert post.text
+        return "<p>Перевод поста.</p>"
+
+
+SEED = [f for f in feeds.SOCIAL]
+for f in SEED:
+    if f["id"] == "bluesky":
+        f["accounts"] = ["garymarcus.bsky.social", "emollick.bsky.social", "gone.bsky.social"]
+
+
+def make_data():
+    root = Path(tempfile.mkdtemp()) / "data"
+    data = build.DataDir.__new__(build.DataDir)
+    data.root = root
+    (root / "full").mkdir(parents=True)
+    data.state = {"version": 1, "posts": {}}
+    data.crypto = None
+    data.items = {}
+    data.sources = SourceBook(root / "sources.json", seed=SEED)
+    return data
+
+
+def no_fetch(feed):
+    raise AssertionError(f"соцсети не читаются как обычные ленты: {feed['id']}")
+
+
+def check_run():
+    cfg = build.Config(password="p", lookback_days=10, max_translations_per_run=1, compare_provider="off", compare_model="off")
+    data = make_data()
+    vault = build.Vault("p", None, 1000)
+    w = FakeWriter()
+    stats = build.run(cfg, data, w, vault, fetch=no_fetch, social_get=fake_get)
+    assert stats["errors"] == 0, data.state["last_run"]
+    items = {it["url"]: it for it in data.items.values()}
+    # X: «deleted» без текста; AA ниже порога 6; Qwen (6) показан; Альтман, Карпатый, Распка — 8
+    x = sorted(u for u, it in items.items() if it["source"] == "xposts")
+    assert x == ["https://x.com/Alibaba_Qwen/status/101", "https://x.com/karpathy/status/104",
+                 "https://x.com/rasbt/status/102", "https://x.com/sama/status/106"], x
+    k = items["https://x.com/karpathy/status/104"]
+    assert k["who"] == "Andrej Karpathy" and k["handle"] == "@karpathy" and k["net"] == "x" and "via" not in k, k
+    # Bluesky: свежий (1 час), ответ, репост, слабый и старый — нет; кириллица и ссылки — да
+    b = sorted(u for u, it in items.items() if it["source"] == "bluesky")
+    assert b == ["https://bsky.app/profile/emollick.bsky.social/post/e1",
+                 "https://bsky.app/profile/garymarcus.bsky.social/post/g1"], b
+    g = items["https://bsky.app/profile/garymarcus.bsky.social/post/g1"]
+    assert g["who"] == "Gary Marcus" and g["net"] == "bluesky", g
+    # короткие посты переводятся все, хотя лимит статей за прогон — один, и не тратят его
+    assert all(it["full"] == "ok" for it in data.items.values()), {u: it["full"] for u, it in items.items()}
+    statuses = {p["url"] if "url" in p else p["title"]: p["status"] for p in data.state["posts"].values()}
+    assert "no_text" in statuses.values() and "skipped" in statuses.values(), statuses
+    # в публичных данных — ссылки, имена и числа, но не тексты постов
+    public = json.dumps(data.state, ensure_ascii=False) + json.dumps(list(data.items.values()), ensure_ascii=False)
+    for _, text in TWEETS.values():
+        assert text.strip() not in public
+    assert "Scaling has hit a wall" not in public
+    assert set(data.state["social"]["x"]) == {"https://www.latent.space/p/ainews-qwen4"}  # старый выпуск не разобран
+    blob = json.loads((data.root / "full" / f"{k['id']}.json").read_text())
+    assert "Перевод поста" in vault.decrypt_json(blob)["html"]
+
+    # второй прогон: выпуск не разбирается заново, новые посты не оцениваются, текст X не запрашивается
+    GETS.clear()
+    w2 = FakeWriter()
+    build.run(cfg, data, w2, vault, fetch=no_fetch, social_get=fake_get)
+    assert w2.scored == [], w2.scored
+    assert not any(u.startswith(social.OEMBED) for u in GETS), GETS
+    assert data.state["last_run"]["errors"] == [] and data.state["last_run"]["stats"]["new"] == 0
+
+
+def check_review_kinds():
+    # пересмотр источников не ломается на разделе «Мнения» и не трогает его
+    assert review.KIND_RU["social"] == "мнения"
+    data = make_data()
+    assert all(s["kind"] == "social" for s in data.sources.active())
+
+
+if __name__ == "__main__":
+    check_parse()
+    check_run()
+    check_review_kinds()
+    print("МНЕНИЯ (X ЧЕРЕЗ AINEWS И BLUESKY): ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ")

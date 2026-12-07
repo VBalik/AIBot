@@ -37,9 +37,10 @@ import os
 import re
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Callable
 
 import anthropic
 import feedparser
@@ -56,6 +57,7 @@ from sources import SourceBook  # noqa: E402
 import feedback as fbmod  # noqa: E402
 import review  # noqa: E402
 import radar as radarmod  # noqa: E402
+import social as socialmod  # noqa: E402
 import icons as iconsmod  # noqa: E402
 import telegram  # noqa: E402
 
@@ -234,6 +236,9 @@ class Post:
     published: datetime
     html: str
     paywalled: bool = False
+    # текст, который скачивается только когда нужен (посты X: в state.json текстов нет — ветка публичная)
+    loader: Callable[[], str] | None = None
+    meta: dict = field(default_factory=dict)  # поля элемента feed.json от источника (вкладка «Мнения»: who, handle, net)
 
     @property
     def text(self) -> str:
@@ -358,7 +363,14 @@ def fetch_article(url: str) -> str | None:
 
 
 def complete_post(post: Post, article=fetch_article) -> Post:
-    """Для лент с выдержками (fetch_article) подставляет полный текст со страницы, если он заметно длиннее."""
+    """Для лент с выдержками (fetch_article) подставляет полный текст со страницы, если он заметно длиннее.
+    У постов с loader (X) текст скачивается здесь — только когда он нужен."""
+    if post.loader is not None and not post.html:
+        try:
+            post.html = post.loader() or ""
+        except Exception as exc:  # noqa: BLE001
+            log.warning("Текст %s не получен: %s", post.url, exc)
+        return post
     if not post.feed.get("fetch_article"):
         return post
     short = len(post.text)
@@ -406,6 +418,24 @@ ABSTRACT_TOOL = {
         "required": ["title_ru", "abstract_ru"],
     },
 }
+
+# Вкладка «Мнения» (digest/social.py): посты в X и Bluesky короткие — пересказ на одно-два предложения
+SOCIAL_ABSTRACT_TOOL = {
+    "name": "save_abstract",
+    "description": "Сохранить русский заголовок и пересказ поста из соцсети.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "title_ru": {"type": "string",
+                         "description": "Заголовок по-русски до 90 знаков: «Имя Фамилия: суть мысли»; "
+                                        "для аккаунта компании — её название латиницей"},
+            "abstract_ru": {"type": "string",
+                            "description": "Пересказ мысли поста своими словами: 1–2 предложения, до 300 знаков, простым текстом"},
+        },
+        "required": ["title_ru", "abstract_ru"],
+    },
+}
+SOCIAL_ABSTRACT_HINT = """Перед тобой не статья, а пост в соцсети (X или Bluesky). Перескажи его мысль своими словами в одном-двух предложениях, без цитат; если пост — реплика к новости, коротко назови и саму новость. Заголовок — «Имя Фамилия: суть мысли» (имя в русской транскрипции)."""
 
 ABSTRACT_SYSTEM = """Ты — редактор русскоязычного дайджеста лучших англоязычных текстов об искусственном интеллекте.
 Напиши абстракт поста на 3–5 предложений своими словами:
@@ -692,6 +722,8 @@ class Writer:
         system = ("Ты отбираешь посты для персонального дайджеста лучших текстов об ИИ. Интересы читателя:\n"
                   f"{self.cfg.interests}\n\nОценивай строго: 7+ ставь только тому, что действительно стоит прочитать; "
                   "оригинальный анализ и собственные эксперименты автора ценнее пересказа новостей.")
+        if post.feed.get("score_hint"):
+            system += "\n\n" + post.feed["score_hint"]
         user = (f"Источник: {post.feed['name']} ({post.feed['author']})\nЗаголовок: {post.title}\n"
                 f"{'(Это только начало платного поста.)' if post.paywalled else ''}\n\n"
                 f"Текст (начало):\n{post.text[:12000]}")
@@ -702,7 +734,11 @@ class Writer:
         user = (f"Источник: {post.feed['name']} ({post.feed['author']})\nЗаголовок: {post.title}\n"
                 f"{'(Это только бесплатное начало платного поста.)' if post.paywalled else ''}\n\n"
                 f"Текст:\n{post.text[:100000]}")
-        out = self.llm.structured("abstract", ABSTRACT_SYSTEM, ABSTRACT_TOOL, user, 1200)
+        if post.feed.get("kind") == "social":  # пост в соцсети: короткий пересказ своими словами
+            out = self.llm.structured("abstract", ABSTRACT_SYSTEM + "\n\n" + SOCIAL_ABSTRACT_HINT,
+                                      SOCIAL_ABSTRACT_TOOL, user, 800)
+        else:
+            out = self.llm.structured("abstract", ABSTRACT_SYSTEM, ABSTRACT_TOOL, user, 1200)
         return {"title_ru": out["title_ru"].strip(), "abstract_ru": out["abstract_ru"].strip()}
 
     # --- полный перевод -------------------------------------------------
@@ -896,12 +932,51 @@ def radar_posts(feed: dict, rd: "radarmod.Radar", since: datetime) -> list[Post]
     return posts
 
 
+def social_posts(feed: dict, soc: "socialmod.Social", since: datetime) -> list[Post]:
+    """Вкладка «Мнения»: посты X (кандидаты — из сводки AINews) и Bluesky (открытый API), см. digest/social.py."""
+    if feed.get("lookback_days"):
+        since = max(since, _now() - timedelta(days=feed["lookback_days"]))
+    posts = []
+    if feed["radar"] == "x-ainews":
+        soc.refresh_x(feed, since)
+        for date, tw in soc.x_candidates(feed, since):
+            numbers = ", ".join(x for x in (f"реакций {tw['e']}" if tw.get("e") else "",
+                                            f"ссылок на него в сводке AINews: {tw['n']}") if x)
+            post = Post(id=post_id(feed, tw["u"]), feed={**feed, "name": f"X, @{tw['h']}", "author": numbers},
+                        title=f"Пост @{tw['h']} в X" + (f": {tw['t']}" if tw.get("t") else ""), url=tw["u"],
+                        published=date, html="", meta={"handle": "@" + tw["h"], "net": "x"})
+            post.loader = _x_loader(soc, post)
+            posts.append(post)
+    elif feed["radar"] == "bluesky":
+        for c in soc.bsky_candidates(feed, since):
+            # день, а не точное время: лимит max_per_issue считается по дню (как по выпуску подборки)
+            day = c["d"].replace(hour=0, minute=0, second=0, microsecond=0)
+            posts.append(Post(id=post_id(feed, c["u"]), feed={**feed, "name": f"Bluesky, {c['who']} (@{c['h']})",
+                                                               "author": f"реакций {c['e']}"},
+                              title=f"Пост {c['who']} в Bluesky", url=c["u"], published=day, html=c["html"],
+                              meta={"who": c["who"], "handle": "@" + c["h"], "net": "bluesky"}))
+    return posts
+
+
+def _x_loader(soc: "socialmod.Social", post: Post):
+    def load() -> str:
+        got = socialmod.oembed_post(soc.get, post.url)
+        if not got:
+            return ""
+        if got["who"]:
+            post.meta["who"] = got["who"]
+            post.feed = {**post.feed, "name": f"X, {got['who']} ({post.meta['handle']})"}
+        return got["html"]
+    return load
+
+
 def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_feed,
         extras: list[Writer] | None = None, tg: "telegram.TelegramAPI | None" = None,
         article=fetch_article, fb: "fbmod.Feedback | None" = None, autodiscover=None,
-        radar_get=None) -> dict:
+        radar_get=None, social_get=None) -> dict:
     data.crypto = vault.meta
     rd = radarmod.Radar(data.state.setdefault("radar", {}), get=radar_get)
+    soc = socialmod.Social(data.state.setdefault("social", {}), get=social_get)
     cutoff = _now() - timedelta(days=cfg.lookback_days)
     live: dict[str, Post] = {}
     stats = {"new": 0, "shown": 0, "translated": 0, "compared": 0, "telegram": 0, "errors": 0, "api_errors": 0,
@@ -923,7 +998,10 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
             taken[key] = taken.get(key, 0) + 1
     for feed in sorted(data.sources.active(), key=lambda f: bool(f.get("radar"))):
         try:
-            posts = radar_posts(feed, rd, cutoff) if feed.get("radar") else fetch(feed)
+            if feed.get("kind") == "social":
+                posts = social_posts(feed, soc, cutoff)
+            else:
+                posts = radar_posts(feed, rd, cutoff) if feed.get("radar") else fetch(feed)
         except Exception as exc:
             log.warning("Лента %s недоступна: %s", feed["name"], exc)
             problem(f"Лента {feed['name']}: {exc}", api=False)
@@ -972,7 +1050,9 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
                     "words_en": len(post.text.split()),
                     "full": full_status_for(cfg, post, score),
                 }
-                if feed.get("radar"):
+                if feed.get("kind") == "social":
+                    data.items[post.id].update(post.meta)  # автор поста и соцсеть: who, handle, net
+                elif feed.get("radar"):
                     data.items[post.id]["via"] = radarmod.site_label(post.url)  # первоисточник; подборка — source
                 known_urls.add(radarmod.norm_url(post.url))
                 stats["shown"] += 1
@@ -997,8 +1077,9 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
     pending = sorted((it for it in data.items.values() if it["full"] == "pending"),
                      key=lambda it: it["published"], reverse=True)
     for it in pending:
-        if stats["translated"] >= cfg.max_translations_per_run:
-            break
+        short = it.get("net") in ("x", "bluesky")  # пост из соцсети: перевод в пару строк, лимит не тратит
+        if stats["translated"] - stats.get("social", 0) >= cfg.max_translations_per_run and not short:
+            continue
         post = live.get(it["id"])
         if post is None:
             it["full"] = "unavailable"
@@ -1024,7 +1105,10 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
         it["model"] = writer.llm.models["translate"]
         it.pop("attempts", None)
         stats["translated"] += 1
+        stats["social"] = stats.get("social", 0) + int(short)
         data.save()
+        if short:
+            continue  # сравнивать переводчиков на постах из пары строк бессмысленно
 
         # 3. Тот же пост другими переводчиками — для сравнения (первые compare_limit постов каждого варианта)
         done = data.compare_done()

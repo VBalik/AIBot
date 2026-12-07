@@ -19,6 +19,7 @@ import httpx  # noqa: E402
 
 import build  # noqa: E402
 import radar  # noqa: E402
+import social  # noqa: E402
 from candidates import CANDIDATES  # noqa: E402
 from feeds import FEEDS  # noqa: E402
 
@@ -49,8 +50,30 @@ def check_radar(feed: dict, row: dict) -> dict:
     return row
 
 
+def check_social(feed: dict, row: dict) -> dict:
+    """Вкладка «Мнения»: X — кандидаты из сводок AINews и отдаёт ли X текст постов; Bluesky — посты из списка людей."""
+    now = build._now()
+    try:
+        posts = build.social_posts(feed, social.Social({}), now - timedelta(days=feed.get("lookback_days", 3)))
+    except Exception as exc:  # noqa: BLE001
+        row["http"] = type(exc).__name__
+        return row
+    got = []
+    for post in posts[:6]:
+        build.complete_post(post)
+        got.append(len(post.text))
+        print(f"  {feed['id']}: {got[-1]:>5} знаков — {post.feed['name']} — {post.url}")
+    ok = sum(n >= feed.get("article_min", 40) for n in got)
+    row.update(http=200, entries=len(posts), last30=len(posts), median=0, max=0, paywalled=0,
+               article="/".join(map(str, got)),
+               verdict=f"кандидатов {len(posts)}, с текстом {ok} из {len(got)}")
+    return row
+
+
 def check(feed: dict) -> dict:
     row = {"id": feed["id"], "kind": feed.get("kind", "analysis"), "name": feed.get("name", feed["id"])}
+    if feed.get("kind") == "social":
+        return check_social(feed, row)
     if feed.get("radar"):
         return check_radar(feed, row)
     try:
