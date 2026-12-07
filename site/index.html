@@ -105,7 +105,7 @@ button { font: inherit; color: inherit; }
 .status .off { color: var(--accent); font-weight: 500; }
 
 .seg {
-  display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; padding: .25rem; margin: .5rem auto 0;
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .25rem; padding: .25rem; margin: .5rem auto 0;
   background: var(--surface); border-radius: .625rem; max-width: 28rem;
 }
 .seg button {
@@ -141,11 +141,11 @@ button { font: inherit; color: inherit; }
 .pane-inner.pulling { transition: none; }
 .pane-inner.settle { transition: transform .25s ease; }
 
-/* iPad и широкие экраны: оба раздела рядом */
-@media (min-width: 56rem) {
-  .seg { display: none; }
+/* широкие экраны (iPad в альбомной ориентации, компьютер): три раздела рядом; уже — вкладки и смахивание */
+@media (min-width: 72rem) {
+  .topbar .seg { display: none; }
   .pager { overflow-x: hidden; scroll-snap-type: none; }
-  .pane { flex: 1 1 50%; }
+  .pane { flex: 1 1 33.3%; }
   .pane + .pane { border-left: 1px solid var(--rule); }
   .pane-title { display: block; }
   .brand { font-size: 1.75rem; }
@@ -470,12 +470,22 @@ html:not(.owner) .owner-only { display: none !important; }
     <div class="status"><p class="status-main" aria-live="polite"><span id="updated"></span> <span id="offline-status"></span></p>
       <span class="status-side" id="release" title="Версия приложения и просмотры: сегодня / всего"></span></div>
     <div class="seg" role="tablist" aria-label="Разделы">
+      <button type="button" role="tab" id="tab-social" data-kind="social" aria-controls="pane-social" aria-selected="false">Мнения<span class="cnt"></span></button>
       <button type="button" role="tab" id="tab-news" data-kind="news" aria-controls="pane-news" aria-selected="true">Новости<span class="cnt"></span></button>
       <button type="button" role="tab" id="tab-analysis" data-kind="analysis" aria-controls="pane-analysis" aria-selected="false">Аналитика<span class="cnt"></span></button>
     </div>
   </header>
 
   <main class="pager" id="pager">
+    <section class="pane" id="pane-social" data-kind="social" role="tabpanel" aria-labelledby="tab-social">
+      <div class="ptr" aria-hidden="true"><span class="spin"></span><span class="ptr-text">Потяните, чтобы обновить</span></div>
+      <div class="pane-inner">
+        <h2 class="pane-title">Мнения<small></small></h2>
+        <div class="filters"></div>
+        <p class="source-note" aria-live="polite"></p>
+        <ol class="entries" aria-label="Мнения"></ol>
+      </div>
+    </section>
     <section class="pane" id="pane-news" data-kind="news" role="tabpanel" aria-labelledby="tab-news">
       <div class="ptr" aria-hidden="true"><span class="spin"></span><span class="ptr-text">Потяните, чтобы обновить</span></div>
       <div class="pane-inner">
@@ -542,6 +552,7 @@ html:not(.owner) .owner-only { display: none !important; }
   <div class="sheet-card">
     <div class="sheet-head"><h2 id="src-title">Источники</h2><button type="button" data-close>Готово</button></div>
     <div class="seg" role="tablist" aria-label="Раздел" id="src-tabs" style="margin: 0 0 .5rem">
+      <button type="button" role="tab" data-kind="social" aria-selected="false">Мнения</button>
       <button type="button" role="tab" data-kind="news" aria-selected="false">Новости</button>
       <button type="button" role="tab" data-kind="analysis" aria-selected="true">Аналитика</button>
     </div>
@@ -599,10 +610,12 @@ html:not(.owner) .owner-only { display: none !important; }
 const params = new URLSearchParams(location.search);
 const DATA_BASE = params.get("data") || "https://raw.githubusercontent.com/VBalik/AIBot/data/";
 const HUES = [196, 24, 148, 262, 336, 88, 178, 46, 296, 222, 8, 120, 60];
-const KINDS = ["news", "analysis"];
-const KIND_RU = { news: "Новости", analysis: "Аналитика" };
+// «Мнения» — посты X и Bluesky (digest/social.py), вкладка первая, левее новостей (просьба Валерия 07.12.2026)
+const KINDS = ["social", "news", "analysis"];
+const KIND_RU = { social: "Мнения", news: "Новости", analysis: "Аналитика" };
+const NET_RU = { x: "X", bluesky: "Bluesky" };
 const HOUR = 3600e3;
-const APP_VERSION = "1.0";  // номер выпуска: каждый выложенный выпуск страницы +1 после точки (1.0, 1.1 … 1.9, 1.10); по нему приложение узнаёт, что пора перезагрузиться
+const APP_VERSION = "1.1";  // номер выпуска: каждый выложенный выпуск страницы +1 после точки (1.0, 1.1 … 1.9, 1.10); по нему приложение узнаёт, что пора перезагрузиться
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1047,7 +1060,9 @@ function renderPane(kind) {
   $(".filters", pane).classList.toggle("filtered", f !== "all");
 
   const note = $(".source-note", pane);
-  if (f === "all") {
+  if (f === "all" && kind === "social") {
+    note.innerHTML = `<b>Мнения</b>: что пишут о развитии ИИ влиятельные люди — самые обсуждаемые посты в X (их отбирает сводка AINews) и в Bluesky.`;
+  } else if (f === "all") {
     note.innerHTML = srcs.length
       ? `<b>${KIND_RU[kind]}</b>: ${srcs.length} ${plural(srcs.length, "источник", "источника", "источников")}. Нажмите на плитку, чтобы оставить один.`
       : `<b>${KIND_RU[kind]}</b>: источники этого раздела появятся после ближайшего обновления.`;
@@ -1075,7 +1090,7 @@ function renderPane(kind) {
         ${tile(s, "sm")}
         <div>
           <h2 class="entry-title">${isNew ? '<span class="sr">Новое: </span>' : ""}${esc(it.title_ru)}</h2>
-          <p class="entry-meta">${esc(sourceLabel(it, s))}, ${fmtDate(it.published)}, ${readingTime(it.words_en)}</p>
+          <p class="entry-meta">${esc(sourceLabel(it, s))}, ${fmtDate(it.published)}${it.net ? "" : ", " + readingTime(it.words_en)}</p>
           <p class="entry-abstract">${esc(it.abstract)}</p>
           <p class="entry-state${it.full === "ok" ? " ok" : ""}"${STATE_HINT[it.full] ? ` title="${STATE_HINT[it.full]}"` : ""}>${STATE_TEXT[it.full] || ""}</p>
         </div>
@@ -1106,7 +1121,7 @@ for (const kind of KINDS) {
 
 /* ---------- два раздела: смахивание влево-вправо и переключатель ---------- */
 const pager = $("#pager");
-const wide = () => matchMedia("(min-width: 56rem)").matches;
+const wide = () => matchMedia("(min-width: 72rem)").matches;
 function markTab(kind) {
   current = kind;
   store.set("aid.kind", kind);
@@ -1270,7 +1285,9 @@ function cleanFragment(html) {
 const reader = $("#reader"), docEl = $("#doc");
 
 // первоисточник из подборки (TLDR AI): «openai.com через TLDR AI»; обычный пост — название источника
-const sourceLabel = (it, s) => it.via ? `${it.via} через ${s ? s.name : it.source}` : (s ? s.name : it.source);
+// пост из соцсети: «Andrej Karpathy в X»
+const sourceLabel = (it, s) => it.net ? `${it.who || it.handle} в ${NET_RU[it.net] || it.net}`
+  : it.via ? `${it.via} через ${s ? s.name : it.source}` : (s ? s.name : it.source);
 function openReader(id, push) {
   const it = ITEMS.get(id);
   if (!it) return;
@@ -1278,14 +1295,17 @@ function openReader(id, push) {
   reader.style.setProperty("--h", s ? s.hue : 176);
   $("#orig").href = it.url;
   docEl.innerHTML = `
-    <div class="doc-source">${tile(s)}<div><b>${esc(it.via || (s ? s.name : it.source))}</b>${esc(it.via ? `найдено в подборке ${s ? s.name : it.source}` : s ? s.author : "")}</div></div>
+    <div class="doc-source">${tile(s)}<div>${it.net
+      ? `<b>${esc(it.who || it.handle)}</b>${esc(`${it.who ? it.handle + ", " : ""}пост в ${NET_RU[it.net] || it.net}`)}`
+      : `<b>${esc(it.via || (s ? s.name : it.source))}</b>${esc(it.via ? `найдено в подборке ${s ? s.name : it.source}` : s ? s.author : "")}`}</div></div>
     <h1 class="doc-title" id="doc-title">${esc(it.title_ru)}</h1>
-    <p class="doc-meta">${fmtDate(it.published)}, ${readingTime(it.words_en)}<br>Оригинал: <i>${esc(it.title_en)}</i></p>
+    <p class="doc-meta">${it.net ? fmtDate(it.published) : `${fmtDate(it.published)}, ${readingTime(it.words_en)}<br>Оригинал: <i>${esc(it.title_en)}</i>`}</p>
     <p class="lead">${esc(it.abstract)}</p>
     ${it.audio ? `<audio controls preload="none" src="${esc(it.audio)}"></audio>` : ""}
     <div id="full"></div>
-    <div class="doc-rate"><p>Как вам этот текст?</p>${rateButtons(it.id)}</div>
-    <p class="doc-end">Текст: <a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${it.via ? esc(it.via) : `${esc(s ? s.author : "автор")}, ${esc(s ? s.name : "")}`}</a>.<span id="engine-line"></span></p>`;
+    <div class="doc-rate"><p>Как вам этот ${it.net ? "пост" : "текст"}?</p>${rateButtons(it.id)}</div>
+    <p class="doc-end">${it.net ? "Пост" : "Текст"}: <a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${it.net ? esc(sourceLabel(it, s))
+      : it.via ? esc(it.via) : `${esc(s ? s.author : "автор")}, ${esc(s ? s.name : "")}`}</a>.<span id="engine-line"></span></p>`;
   if (push) history.pushState({ id }, "", "#/p/" + id);
   document.body.classList.add("reading");
   reader.hidden = false;

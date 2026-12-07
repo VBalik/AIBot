@@ -42,6 +42,24 @@ for s in feed["sources"]:
     if s["id"] == "interconnects":
         s["icon"] = "icons/missing.png?v=1"
 feed["source_candidates"][0]["icon"] = "icons/importai.png?v=t1"
+# вкладка «Мнения»: посты X (по сводке AINews) и Bluesky
+feed["sources"] += [
+    {"id": "xposts", "kind": "social", "symbol": "X", "name": "X", "author": "самые обсуждаемые посты по сводке AINews",
+     "about": "Самые обсуждаемые посты об ИИ в X", "site": "https://x.com", "hue": 210, "active": True},
+    {"id": "bluesky", "kind": "social", "symbol": "Bs", "name": "Bluesky", "author": "исследователи и авторы",
+     "about": "Посты об ИИ исследователей в Bluesky", "site": "https://bsky.app", "hue": 200, "active": True},
+]
+feed["items"] += [
+    {"id": "xposts-k1", "source": "xposts", "title_en": "Пост @karpathy в X", "title_ru": "Андрей Карпатый: агенты — новая среда разработки",
+     "abstract": "Карпатый считает, что агенты уже заменяют привычную среду разработки, хотя большинство этого пока не заметило.",
+     "url": "https://x.com/karpathy/status/104", "published": "2026-12-06T00:00:00Z", "added": "2026-12-06T10:00:00Z",
+     "score": 8, "words_en": 14, "full": "pending", "who": "Andrej Karpathy", "handle": "@karpathy", "net": "x"},
+    {"id": "bluesky-g1", "source": "bluesky", "title_en": "Пост Gary Marcus в Bluesky", "title_ru": "Гэри Маркус: масштабирование упёрлось в стену",
+     "abstract": "Маркус снова утверждает, что рост моделей перестал давать прежний прирост, и приводит новые данные.",
+     "url": "https://bsky.app/profile/garymarcus.bsky.social/post/g1", "published": "2026-12-06T00:00:00Z",
+     "added": "2026-12-06T09:00:00Z", "score": 7, "words_en": 30, "full": "pending", "who": "Gary Marcus",
+     "handle": "@garymarcus.bsky.social", "net": "bluesky"},
+]
 (UI / "feed.json").write_text(json.dumps(feed, ensure_ascii=False))
 ITEM = {it["source"]: it for it in feed["items"]}
 
@@ -128,13 +146,16 @@ with sync_playwright() as p:
     # два раздела: аналитика (3 текста) и новости (1)
     assert page.locator("#pane-analysis .entry").count() == 3
     assert page.locator("#pane-news .entry").count() == 1
-    assert page.get_attribute("#tab-news", "aria-selected") == "true"  # слева новости — с них и начинаем
-    assert page.evaluate("document.getElementById('pager').scrollLeft") == 0
+    # три раздела: слева «Мнения», начинаем с новостей (вторая панель)
+    assert [b.get_attribute("data-kind") for b in page.locator(".topbar .seg button").all()] == ["social", "news", "analysis"]
+    assert page.get_attribute("#tab-news", "aria-selected") == "true"
+    assert abs(page.evaluate("document.getElementById('pager').scrollLeft") - 390) < 2
     assert page.inner_text("#tab-news .cnt") == "1" and page.inner_text("#tab-analysis .cnt") == "3"
+    assert page.inner_text("#tab-social .cnt") == "2"
     assert page.inner_text("#updated").startswith("Сервер проверял источники")
     # справа под шестерёнкой — версия и просмотры «сегодня/всего»; браузер под управлением программы не считается
     page.wait_for_function("document.getElementById('release').textContent.endsWith('3/41')")
-    assert page.inner_text("#release") == "1.0 3/41", page.inner_text("#release")
+    assert page.inner_text("#release") == "1.1 3/41", page.inner_text("#release")
     assert VIEWS and set(VIEWS) == {"GET"}, VIEWS
     gear = page.locator("#open-settings svg").bounding_box()
     rel = page.locator("#release").bounding_box()
@@ -148,13 +169,30 @@ with sync_playwright() as p:
 
     # переключение разделов: кнопкой и смахиванием (аналитика — справа)
     page.click("#tab-analysis")
-    page.wait_for_function("document.getElementById('pager').scrollLeft > 300")
+    page.wait_for_function("document.getElementById('pager').scrollLeft > 700")
     assert page.get_attribute("#tab-analysis", "aria-selected") == "true"
     page.wait_for_timeout(400)
     page.screenshot(path=str(OUT / "1-list.png"))
     page.evaluate("const p = document.getElementById('pager'); p.scrollTo({left: 0}); p.dispatchEvent(new Event('scroll'))")
-    page.wait_for_function("document.getElementById('tab-news').getAttribute('aria-selected') === 'true'")
-    page.evaluate("const p = document.getElementById('pager'); p.scrollTo({left: p.clientWidth}); p.dispatchEvent(new Event('scroll'))")
+    page.wait_for_function("document.getElementById('tab-social').getAttribute('aria-selected') === 'true'")
+    # «Мнения»: посты X и Bluesky — автор и соцсеть вместо источника, без «минут чтения»
+    assert page.locator("#pane-social .entry").count() == 2
+    metas = page.locator("#pane-social .entry-meta").all_inner_texts()
+    assert metas[0].startswith("Andrej Karpathy в X,") and "чтения" not in metas[0], metas
+    assert metas[1].startswith("Gary Marcus в Bluesky,"), metas
+    assert "в X" in page.inner_text("#pane-social .source-note") and "и в Bluesky" in page.inner_text("#pane-social .source-note")
+    page.wait_for_timeout(300)
+    page.screenshot(path=str(OUT / "1g-social.png"))
+    page.click('#pane-social .entry:has-text("Карпатый") .entry-title')
+    page.wait_for_selector("#reader:not([hidden]) .doc-source")
+    src_text = page.inner_text("#reader .doc-source b") + " | " + page.inner_text("#reader .doc-source div")
+    assert src_text.startswith("Andrej Karpathy | Andrej Karpathy") and "@karpathy, пост в X" in src_text, src_text
+    assert "Как вам этот пост?" in page.inner_text("#reader .doc-rate")
+    assert "Andrej Karpathy в X" in page.inner_text("#reader .doc-end") and "Оригинал:" not in page.inner_text("#reader .doc-meta")
+    page.screenshot(path=str(OUT / "1h-social-reader.png"))
+    page.go_back()
+    page.wait_for_selector("#reader", state="hidden")
+    page.evaluate("const p = document.getElementById('pager'); p.scrollTo({left: p.clientWidth * 2}); p.dispatchEvent(new Event('scroll'))")
     page.wait_for_function("document.getElementById('tab-analysis').getAttribute('aria-selected') === 'true'")
     assert page.evaluate("localStorage.getItem('aid.kind')") == "analysis"
 
@@ -455,7 +493,7 @@ with sync_playwright() as p:
     feed2["items"].insert(0, fresh)
     (UI / "feed.json").write_text(json.dumps(feed2, ensure_ascii=False))
     page.click("#tab-news")
-    page.wait_for_function("document.getElementById('pager').scrollLeft < 5")
+    page.wait_for_function("Math.abs(document.getElementById('pager').scrollLeft - 390) < 5")
     touch(page, "#pane-news", 120, 420)
     page.wait_for_selector('#pane-news .entry.is-new:has-text("Свежая новость")', timeout=10000)
     assert "1 новый текст" in page.inner_text("#toast")
@@ -530,14 +568,22 @@ with sync_playwright() as p:
     assert page.is_hidden("#refresh-btn")
     page.screenshot(path=str(OUT / "1c-header.png"), clip={"x": 0, "y": 0, "width": 390, "height": 140})
 
-    # iPad: оба раздела рядом, без переключателя
-    wide = stub_external(browser.new_context(viewport={"width": 1024, "height": 1366}, device_scale_factor=2))
+    # iPad вертикально: один раздел и переключатель, как на телефоне (три колонки по 270 px читать неудобно)
+    tall = stub_external(browser.new_context(viewport={"width": 820, "height": 1180}, device_scale_factor=2))
+    tp = tall.new_page()
+    tp.goto(URL)
+    tp.wait_for_selector("#pane-news .entry")
+    assert tp.is_visible(".topbar .seg") and tp.is_hidden("#pane-news .pane-title")
+    tall.close()
+    # iPad горизонтально и компьютер: три раздела рядом, без переключателя, «Мнения» слева
+    wide = stub_external(browser.new_context(viewport={"width": 1180, "height": 820}, device_scale_factor=2))
     wp = wide.new_page()
     wp.goto(URL)
     wp.wait_for_selector("#pane-news .entry")
     assert wp.is_hidden(".topbar .seg") and wp.is_visible("#pane-news .pane-title") and wp.is_visible("#pane-analysis .pane-title")
-    box_n, box_a = wp.locator("#pane-news").bounding_box(), wp.locator("#pane-analysis").bounding_box()
-    assert box_n["x"] < box_a["x"] and box_a["x"] + box_a["width"] <= 1024 + 1, (box_n, box_a)
+    assert wp.is_visible("#pane-social .pane-title")
+    box_s, box_n, box_a = (wp.locator(f"#pane-{k}").bounding_box() for k in ("social", "news", "analysis"))
+    assert box_s["x"] < box_n["x"] < box_a["x"] and box_a["x"] + box_a["width"] <= 1180 + 1, (box_s, box_n, box_a)
     wp.wait_for_timeout(300)
     wp.screenshot(path=str(OUT / "6-ipad.png"))
     # компьютер (мышь): кнопка «Обновить» и клавиша R вместо жеста «потяните вниз»
