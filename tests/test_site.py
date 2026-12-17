@@ -139,10 +139,14 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f"http://localhost:{srv.server_port}/site/index.html?data=/tests/out/data-ui/"
 BASE = f"http://localhost:{srv.server_port}/"
 
+IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1"
+ANDROID_UA = "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36"
+
 errors = []
 with sync_playwright() as p:
     browser = p.chromium.launch()
-    ctx = stub_external(browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True))
+    ctx = stub_external(browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                           user_agent=IPHONE_UA))  # iPhone: перехват касания строки состояния
     ctx.route("https://api.github.com/**", github)
     page = ctx.new_page()
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -168,7 +172,7 @@ with sync_playwright() as p:
     assert page.inner_text("#updated").startswith("Сервер проверял источники")
     # справа под шестерёнкой — версия и просмотры «сегодня/всего»; браузер под управлением программы не считается
     page.wait_for_function("document.getElementById('release').textContent.endsWith('3/41')")
-    assert page.inner_text("#release") == "1.1 3/41", page.inner_text("#release")
+    assert page.inner_text("#release") == "1.2 3/41", page.inner_text("#release")
     assert VIEWS and set(VIEWS) == {"GET"}, VIEWS
     gear = page.locator("#open-settings svg").bounding_box()
     rel = page.locator("#release").bounding_box()
@@ -538,6 +542,31 @@ with sync_playwright() as p:
     assert page.locator(".engines").count() == 0
     page.click("#back")
     page.wait_for_selector("#reader", state="hidden")
+
+    # Android (17.12.2026): лента не прыгает вверх, когда открыли и закрыли статью, а документ сполз к 0
+    # (Chrome прячет и показывает адресную строку); перехвата строки состояния iOS здесь нет
+    andr = stub_external(browser.new_context(viewport={"width": 412, "height": 839}, device_scale_factor=2.6, is_mobile=True,
+                                             has_touch=True, user_agent=ANDROID_UA))
+    ap = andr.new_page()
+    ap.on("pageerror", lambda e: errors.append(str(e)))
+    ap.goto(URL)
+    ap.wait_for_selector("#pane-news .entry")
+    ap.wait_for_timeout(500)
+    assert ap.evaluate("window.scrollY") == 0 and not ap.evaluate("document.documentElement.classList.contains('ios')")
+    ap.evaluate("const p = document.getElementById('pane-news'); p.querySelector('.entries').style.paddingBottom = '3000px'; p.scrollTop = 900")
+    ap.locator("#pane-news .entry a").first.evaluate("a => a.click()")
+    ap.wait_for_selector("#reader:not([hidden])")
+    ap.set_viewport_size({"width": 412, "height": 895})  # адресная строка спряталась
+    ap.evaluate("window.scrollTo(0, 0)")
+    ap.evaluate("document.getElementById('pane-news').scrollTop = 0")  # что бы ни сдвинуло ленту под статьёй
+    ap.wait_for_timeout(300)
+    ap.go_back()
+    ap.wait_for_selector("#reader", state="hidden")
+    ap.set_viewport_size({"width": 412, "height": 839})
+    ap.evaluate("window.scrollTo(0, 0)")
+    ap.wait_for_timeout(800)
+    assert ap.evaluate("document.getElementById('pane-news').scrollTop") == 900
+    andr.close()
 
     # тёмная тема
     dark = stub_external(browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, color_scheme="dark", is_mobile=True))

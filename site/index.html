@@ -17,6 +17,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preload" href="fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <script>/* тема «Аа» — до первой отрисовки, чтобы при запуске не мелькал другой фон */
+/* iPhone и iPad (iPadOS выдаёт себя за Mac): только там нужен перехват касания строки состояния, см. html.ios ниже */
+if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
+  document.documentElement.classList.add("ios");
 try {
   const r = JSON.parse(localStorage.getItem("aid.reading")), h = document.documentElement;
   if (r && r.theme && r.theme !== "original") h.classList.add("t-" + r.theme);
@@ -60,13 +63,16 @@ try {
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-/* Документ прокручивается ровно на 1px: так касание строки состояния iOS («наверх») доходит до страницы —
-   система прокручивает документ к 0, а страница прокручивает к началу открытую ленту (см. scrollToTop). */
+/* Только iOS: документ прокручивается ровно на 1px, так касание строки состояния («наверх») доходит до страницы —
+   система прокручивает документ к 0, а страница прокручивает к началу открытую ленту (см. scrollToTop).
+   На Android такого жеста нет, а документ сам сползает к 0, когда Chrome прячет или показывает адресную строку
+   и меняет высоту экрана (например, при открытии статьи), — лента от этого прыгала вверх (17.12.2026). */
 html { height: 100%; overscroll-behavior: none; }
 body {
-  margin: 0; min-height: calc(100% + 1px); background: var(--paper); color: var(--ink);
+  margin: 0; min-height: 100%; background: var(--paper); color: var(--ink);
   font: 400 1rem/1.5 var(--sans);
 }
+html.ios body { min-height: calc(100% + 1px); }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
@@ -629,7 +635,7 @@ const KINDS = ["social", "brief", "news", "analysis"];
 const KIND_RU = { social: "Мнения", brief: "Сводка", news: "Новости", analysis: "Аналитика" };
 const NET_RU = { x: "X", bluesky: "Bluesky" };
 const HOUR = 3600e3;
-const APP_VERSION = "1.1";  // номер выпуска: каждый выложенный выпуск страницы +1 после точки (1.0, 1.1 … 1.9, 1.10); по нему приложение узнаёт, что пора перезагрузиться
+const APP_VERSION = "1.2";  // номер выпуска: каждый выложенный выпуск страницы +1 после точки (1.0, 1.1 … 1.9, 1.10); по нему приложение узнаёт, что пора перезагрузиться
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1185,7 +1191,9 @@ function glideToTop(el) {
 $("#to-top").addEventListener("click", scrollToTop);
 $(".topbar").addEventListener("click", (e) => { if (e.target.closest(".topbar-row, .status") && !e.target.closest("button")) scrollToTop(); });
 let statusTapArmed = false;
-function armStatusTap() { window.scrollTo(0, 1); statusTapArmed = window.scrollY >= 1; }
+const IOS = document.documentElement.classList.contains("ios");
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";  // прокрутку при «назад» ведёт сама страница
+function armStatusTap() { if (!IOS) return; window.scrollTo(0, 1); statusTapArmed = window.scrollY >= 1; }
 window.addEventListener("scroll", () => {
   if (statusTapArmed && window.scrollY === 0) {
     statusTapArmed = false;
@@ -1329,6 +1337,7 @@ function openReader(id, push) {
     ${isBrief ? `<p class="doc-end">Сводку пишет ИИ по официальным спискам изменений компаний, сводке AINews и всему, что дайджест отобрал за сутки; источники — по ссылкам в пунктах.<span id="engine-line"></span></p>` : `<p class="doc-end">${it.net ? "Пост" : "Текст"}: <a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${it.net ? esc(sourceLabel(it, s))
       : it.via ? esc(it.via) : `${esc(s ? s.author : "автор")}, ${esc(s ? s.name : "")}`}</a>.<span id="engine-line"></span></p>`}`;
   if (push) history.pushState({ id }, "", "#/p/" + id);
+  if (reader.hidden) feedScrolls = $$(".pane").map((p) => p.scrollTop);
   document.body.classList.add("reading");
   reader.hidden = false;
   reader.scrollTop = 0;
@@ -1342,6 +1351,7 @@ function openReader(id, push) {
   }
 }
 
+let feedScrolls = null;  // где была каждая лента, когда открыли статью
 function closeReader() {
   if (reader.hidden) return;
   if (updatePending) { stopReading(); reloadForUpdate(); return; }
@@ -1350,6 +1360,9 @@ function closeReader() {
   closeSheet($("#sheet-aa"));
   document.body.classList.remove("reading");
   document.title = "Дайджест ИИ";
+  // лента под статьёй должна остаться там, где её оставили: что бы ни сдвинуло её за это время, возвращаем
+  if (feedScrolls) $$(".pane").forEach((p, i) => { if (p.scrollTop !== feedScrolls[i]) p.scrollTop = feedScrolls[i]; });
+  feedScrolls = null;
   if (lastOpener) lastOpener.focus({ preventScroll: true });
 }
 let progressRaf = 0;
