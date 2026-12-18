@@ -68,14 +68,16 @@ class FakeLLM:
         return {
             "title_ru": "Gemini 4 Neon в Поиске и Sol в Codex",
             "summary_ru": "Google выкатил Neon в Поиск, OpenAI перевёл Codex на Sol.",
-            "vendors": [
-                {"vendor": "OpenAI", "items": [{"what": "Sol в Codex", "why": "Быстрее и дешевле.", "try": "Обновите Codex.",
-                                                "links": ["https://openai.com/index/sol-codex", "https://evil.example.com/x"]}]},
-                {"vendor": "Google", "items": [{"what": "Neon в Поиске", "why": "Ответы сложнее.", "try": "",
-                                                "links": ["https://x.com/Google/status/555"]}]},
-                {"vendor": "xAI", "items": []},
+            "events": [
+                {"lead": "OpenAI перевела Codex на Sol", "details": "Быстрее и дешевле", "meaning": "Агенты дешевеют.",
+                 "try": "Обновите Codex.", "glossary": "Codex — помощник программиста OpenAI.",
+                 "links": ["https://openai.com/index/sol-codex", "https://evil.example.com/x"]},
+                {"lead": "Google выкатила Neon в Поиск", "details": "Ответы сложнее.", "meaning": "Поиск умнеет.",
+                 "try": "", "glossary": "", "links": ["https://x.com/Google/status/555"]},
+                {"lead": " ", "details": "", "meaning": "", "try": "", "glossary": "", "links": []},
             ],
             "practices": [{"what": "Агент проверяет себя тестами", "how": "Попросите сначала написать тесты.", "links": []}],
+            "outro": "ИИ ушёл в поиск и код.",
         }
 
 
@@ -127,19 +129,22 @@ def check():
         assert it["url"] == "https://aidigestbot.netlify.app/#/p/brief-2026-12-07"
         saved = json.loads((data.root / "full" / "brief-2026-12-07.json").read_text())
         html = saved["plain"] and saved["html"]
-        # порядок компаний: Google, Anthropic, OpenAI, xAI; пустые не выводятся; ссылки — только из материалов
-        assert html.index("<h2>Google</h2>") < html.index("<h2>OpenAI</h2>") and "<h2>xAI</h2>" not in html, html
+        # нумерованный список по важности в порядке модели; пустые не выводятся; ссылки — только из материалов
+        assert html.startswith("<p>Вот 2 главных события:</p><ol>"), html
+        assert html.index("OpenAI перевела Codex на Sol.") < html.index("Google выкатила Neon"), html
         assert 'href="https://openai.com/index/sol-codex"' in html and "evil.example.com" not in html
         assert 'href="https://x.com/Google/status/555"' in html and "Как попробовать:</i> Обновите Codex." in html
-        assert "<h2>Новые приёмы</h2>" in html
-        assert [r["t"] for r in data.state["brief"]["recent"]] == ["Sol в Codex", "Neon в Поиске"]
+        assert "<i>Справка:</i> Codex — помощник программиста OpenAI." in html and html.count("Справка") == 1
+        assert "Быстрее и дешевле. Агенты дешевеют." in html
+        assert "<h2>Новые приёмы</h2>" in html and html.endswith("<p><b>ИИ ушёл в поиск и код.</b></p>")
+        assert [r["t"] for r in data.state["brief"]["recent"]] == ["OpenAI перевела Codex на Sol", "Google выкатила Neon в Поиск"]
 
         # тот же день — второй раз не пишется; на следующий день модель видит прошлые пункты
         build.run(cfg, data, w, vault, fetch=no_fetch, brief_get=fake_get)
         assert len(w.llm.calls) == 1
         build._now = lambda: NOW + timedelta(days=1)
         build.run(cfg, data, w, vault, fetch=no_fetch, brief_get=fake_get)
-        assert len(w.llm.calls) == 2 and "2026-12-07: Sol в Codex" in w.llm.calls[1]
+        assert len(w.llm.calls) == 2 and "2026-12-07: OpenAI перевела Codex на Sol" in w.llm.calls[1]
 
         # всё недоступно — сводки нет, ошибки нет, день не пропущен до полудня
         data2 = make_data()

@@ -1,4 +1,7 @@
-"""Сводка дня: что нового у Google, Anthropic, OpenAI и xAI (просьба Валерия 07.12.2026).
+"""Сводка дня: главные события ИИ за сутки (просьба Валерия 07.12.2026; формат — 18.12.2026).
+
+Формат 18.12.2026 («как у Alex Krol»): вступление, до 10 событий нумерованным списком от важного к менее
+важному (кто и что сделал, цифры, что это значит, «Справка» с объяснением терминов, ссылка), вывод в конце.
 
 «Сам составляй такой синтетический дайджест за один день, что вышло нового, чтобы мне быть в теме,
 обладать самыми последними передовыми техниками использования ИИ». Вкладка «Сводка» — вторая, после «Мнений».
@@ -52,43 +55,43 @@ OFFICIAL = [
     ("xAI", "page", "https://docs.x.ai/docs/release-notes"),
 ]
 
+MAX_EVENTS = 10
+
 BRIEF_TOOL = {
     "name": "save_brief",
-    "description": "Сохранить сводку дня о новом у ведущих разработчиков ИИ.",
+    "description": "Сохранить сводку дня: главные события ИИ за сутки, от важного к менее важному.",
     "input_schema": {
         "type": "object",
         "properties": {
             "title_ru": {"type": "string", "description": "Заголовок сводки до 90 знаков: главное событие суток"},
-            "summary_ru": {"type": "string", "description": "Главное за сутки в 2–3 предложениях, простым текстом"},
-            "vendors": {
+            "summary_ru": {"type": "string", "description": "Вступление в 2–3 предложениях: два-три самых важных "
+                           "события суток простыми словами, без вводных «сегодня в мире ИИ»"},
+            "events": {
                 "type": "array",
-                "description": "Новое по компаниям; компанию без новостей не включай",
+                "description": f"Главные события суток, до {MAX_EVENTS}, строго от самого важного к менее важному",
                 "items": {
                     "type": "object",
                     "properties": {
-                        "vendor": {"type": "string", "enum": list(VENDORS) + ["Другие"],
-                                   "description": "Google, Anthropic, OpenAI, xAI или «Другие» (заметное у остальных)"},
-                        "items": {
-                            "type": "array",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "what": {"type": "string", "description": "Что вышло — коротко, до 90 знаков"},
-                                    "why": {"type": "string", "description": "1–2 предложения: что это даёт пользователю или разработчику"},
-                                    "try": {"type": "string", "description": "Как попробовать или применить — одно предложение; пусто, если нечего"},
-                                    "links": {"type": "array", "items": {"type": "string"},
-                                              "description": "1–2 ссылки только из материалов"},
-                                },
-                                "required": ["what", "why", "try", "links"],
-                            },
-                        },
+                        "lead": {"type": "string", "description": "Первое предложение: кто и что сделал, с названием "
+                                 "продукта. Например: «Meta представила Muse Video 2 и Muse Image 2 — новые модели для "
+                                 "создания видео и картинок»"},
+                        "details": {"type": "string", "description": "2–4 предложения подробностей: цифры, цены, "
+                                    "сравнения с конкурентами, где и кому доступно"},
+                        "meaning": {"type": "string", "description": "Одно предложение: что это значит и почему важно"},
+                        "try": {"type": "string", "description": "Как попробовать — одно предложение с конкретным шагом (где "
+                                "включить, что написать, какую команду дать); пусто, если такого шага нет"},
+                        "glossary": {"type": "string", "description": "Справка: коротко и просто объясни компании, "
+                                     "продукты и термины из пункта, которые знает не каждый (по одному предложению "
+                                     "на понятие); пусто, если всё понятно"},
+                        "links": {"type": "array", "items": {"type": "string"},
+                                  "description": "1–2 ссылки только из материалов, лучше первоисточник"},
                     },
-                    "required": ["vendor", "items"],
+                    "required": ["lead", "details", "meaning", "try", "glossary", "links"],
                 },
             },
             "practices": {
                 "type": "array",
-                "description": "Новые приёмы работы с ИИ, которые обсуждают за сутки (промпты, агенты, инструменты); 0–4 пункта",
+                "description": "Новые приёмы работы с ИИ, которые обсуждают за сутки (промпты, агенты, инструменты); 0–3 пункта",
                 "items": {
                     "type": "object",
                     "properties": {
@@ -99,25 +102,35 @@ BRIEF_TOOL = {
                     "required": ["what", "how", "links"],
                 },
             },
+            "outro": {"type": "string", "description": "Одно предложение-вывод: куда сдвинулся ИИ за эти сутки"},
         },
-        "required": ["title_ru", "summary_ru", "vendors", "practices"],
+        "required": ["title_ru", "summary_ru", "events", "practices", "outro"],
     },
 }
 
-BRIEF_SYSTEM = """Ты — редактор русскоязычного дайджеста об ИИ и составляешь утреннюю сводку для читателя, который \
-хочет быть в курсе и пользоваться самыми свежими возможностями и приёмами работы с ИИ.
-Из материалов за сутки выбери новое у Google (Gemini, DeepMind), Anthropic (Claude), OpenAI (ChatGPT, API, Codex) \
-и xAI (Grok): новые модели и их версии, возможности, инструменты, цены и лимиты, изменения в приложениях и API, \
-а также заметное у других, если это меняет практику. Отдельно — новые приёмы работы с ИИ, которые обсуждают.
+BRIEF_SYSTEM = f"""Ты — редактор русскоязычного дайджеста об ИИ и составляешь утреннюю сводку главных событий \
+за сутки для умного читателя, который не следит за отраслью каждый день и хочет за пять минут быть в курсе.
+Из материалов выбери до {MAX_EVENTS} самых важных событий у любых компаний и лабораторий: новые модели и их \
+результаты в тестах, крупные запуски продуктов, научные результаты, деньги и сделки, стандарты, заметные \
+цифры рынка. Google, Anthropic, OpenAI и xAI в приоритете, но важное у Meta, Mistral, NVIDIA, DeepSeek, \
+Microsoft и других тоже бери.
+Порядок — строго по важности: первым то, что сильнее всего меняет отрасль или жизнь читателя.
+Каждый пункт:
+- первое предложение — кто и что сделал, с названием продукта;
+- подробности: конкретные цифры (параметры, результаты тестов, цены, сроки, суммы), с кем сравнивали, где и \
+кому доступно;
+- одно предложение о том, что это значит;
+- «Справка»: простыми словами объясни компании, продукты и термины, которые знает не каждый (что такое \
+Mistral, токен, параметры модели, ARC-AGI, MCP и т. п.). Не объясняй одно и то же дважды в одной сводке.
 Правила:
 - Только то, что появилось за последние двое суток (смотри на даты в материалах); то, что уже было в прошлых \
 сводках (список ниже), не повторяй, если нет нового поворота.
-- По каждому пункту: что вышло, что это даёт и, если можно, как попробовать — конкретно (где включить, что \
-написать, какой параметр задать).
-- Не выдумывай: только факты из материалов. Ссылки — только те, что есть в материалах.
-- Пиши своими словами, коротко и живо, без канцелярита. Названия моделей, продуктов и параметров — латиницей.
-- Мелочи (исправления ошибок, снятые с поддержки старые версии) — только если они важны на практике.
-- Пиши только о том, что есть: компанию без новостей просто пропусти, не пиши «новостей не было» ни в пунктах, ни в заголовке, ни в кратком итоге."""
+- Не выдумывай: только факты и цифры из материалов. Ссылки — только те, что есть в материалах.
+- Пиши своими словами, просто и живо, без канцелярита и жаргона, понятно человеку не из IT. Названия моделей, \
+продуктов и параметров — латиницей.
+- Мелочи (исправления ошибок, снятые с поддержки старые версии) не бери. Если важных событий меньше десяти, \
+дай меньше, не добивай мелочью.
+- Пиши только о том, что есть: не пиши «новостей не было»."""
 
 
 def http_get(url: str) -> str:
@@ -221,35 +234,57 @@ def radar_text(radar_state: dict, since: str) -> tuple[str, set[str]]:
 
 def render(out: dict, allowed: set[str]) -> str:
     ok = {_norm(u) for u in allowed if u}
+    esc = lambda t: htmlmod.escape((t or "").strip())
 
     def links_html(urls) -> str:
+        label = lambda u: urlparse(u).netloc.replace("www.", "")
         good = []
         for u in urls or []:
-            if isinstance(u, str) and u.startswith("http") and _norm(u) in ok and u not in good:
+            if isinstance(u, str) and u.startswith("http") and _norm(u) in ok and label(u) not in map(label, good):
                 good.append(u)
         if not good:
             return ""
-        label = lambda u: urlparse(u).netloc.replace("www.", "")
-        return " " + ", ".join(f'<a href="{htmlmod.escape(u, quote=True)}">{htmlmod.escape(label(u))}</a>' for u in good[:2])
+        return ", ".join(f'<a href="{htmlmod.escape(u, quote=True)}">{htmlmod.escape(label(u))}</a>' for u in good[:2])
 
-    parts = []
-    order = {v: i for i, v in enumerate(VENDORS + ("Другие",))}
-    for block in sorted(out.get("vendors") or [], key=lambda b: order.get(b.get("vendor"), 9)):
-        rows = []
-        for x in block.get("items") or []:
-            if not (x.get("what") or "").strip():
-                continue
-            text = f"<b>{htmlmod.escape(x['what'].strip())}</b>. {htmlmod.escape((x.get('why') or '').strip())}"
-            if (x.get("try") or "").strip():
-                text += f" <i>Как попробовать:</i> {htmlmod.escape(x['try'].strip())}"
-            rows.append(f"<li><p>{text}{links_html(x.get('links'))}</p></li>")
-        if rows:
-            parts.append(f"<h2>{htmlmod.escape(block.get('vendor') or 'Другие')}</h2><ul>{''.join(rows)}</ul>")
-    prac = [f"<li><p><b>{htmlmod.escape(p['what'].strip())}</b>. {htmlmod.escape((p.get('how') or '').strip())}"
-            f"{links_html(p.get('links'))}</p></li>" for p in out.get("practices") or [] if (p.get("what") or "").strip()]
+    def sentence(t: str) -> str:
+        t = esc(t)
+        return t if not t or t[-1] in ".!?…»" else t + "."
+
+    rows = []
+    for x in (out.get("events") or [])[:MAX_EVENTS]:
+        if not (x.get("lead") or "").strip():
+            continue
+        body = " ".join(t for t in (f"<b>{sentence(x['lead'])}</b>", sentence(x.get("details")),
+                                    sentence(x.get("meaning"))) if t)
+        parts = [f"<p>{body}</p>"]
+        if (x.get("try") or "").strip():
+            parts.append(f"<p><i>Как попробовать:</i> {sentence(x['try'])}</p>")
+        if (x.get("glossary") or "").strip():
+            parts.append(f"<p><i>Справка:</i> {sentence(x['glossary'])}</p>")
+        src = links_html(x.get("links"))
+        if src:
+            parts.append(f"<p><i>Источник:</i> {src}</p>")
+        rows.append(f"<li>{''.join(parts)}</li>")
+    html = []
+    if rows:
+        html.append(f"<p>{_events_word(len(rows))}:</p><ol>{''.join(rows)}</ol>")
+    prac = []
+    for p in out.get("practices") or []:
+        if (p.get("what") or "").strip():
+            src = links_html(p.get("links"))
+            prac.append(f"<li><p><b>{sentence(p['what'])}</b> {sentence(p.get('how'))}{(' ' + src) if src else ''}</p></li>")
     if prac:
-        parts.append(f"<h2>Новые приёмы</h2><ul>{''.join(prac)}</ul>")
-    return "".join(parts)
+        html.append(f"<h2>Новые приёмы</h2><ul>{''.join(prac)}</ul>")
+    if html and (out.get("outro") or "").strip():
+        html.append(f"<p><b>{sentence(out['outro'])}</b></p>")
+    return "".join(html)
+
+
+def _events_word(n: int) -> str:
+    if n == 1:
+        return "Главное событие"
+    word = "главных события" if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else "главных событий"
+    return f"Вот {n} {word}"
 
 
 def build_brief(llm, data, state: dict, feeds: list[dict], radar_state: dict, now: datetime, get=None) -> dict | None:
@@ -273,11 +308,11 @@ def build_brief(llm, data, state: dict, feeds: list[dict], radar_state: dict, no
     user = (f"Сегодня {now.date().isoformat()} (UTC). Сводка за последние сутки.\n\n"
             f"Уже было в прошлых сводках (не повторяй без нового поворота):\n{told}\n\n"
             "Материалы:\n\n" + "\n\n".join(texts))
-    out = llm.structured("abstract", BRIEF_SYSTEM, BRIEF_TOOL, user, 6000)
+    out = llm.structured("abstract", BRIEF_SYSTEM, BRIEF_TOOL, user, 12000)
     html = render(out, allowed)
     if not html:
         return None
-    reported = [x["what"].strip() for b in out.get("vendors") or [] for x in b.get("items") or [] if x.get("what")]
+    reported = [x["lead"].strip() for x in (out.get("events") or [])[:MAX_EVENTS] if (x.get("lead") or "").strip()]
     state["recent"] = recent + [{"d": now.date().isoformat(), "t": t[:120]} for t in reported]
     return {"title_ru": out["title_ru"].strip(), "summary_ru": out["summary_ru"].strip(), "html": html,
             "model": llm.models.get("abstract", "")}
