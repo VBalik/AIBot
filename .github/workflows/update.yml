@@ -23,6 +23,11 @@ on:
         type: boolean
         required: false
         default: false
+      brief:
+        description: "Переписать сводку дня сейчас (даже если сегодня уже была)"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -89,6 +94,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           FEEDBACK_TOKEN: ${{ secrets.FEEDBACK_TOKEN }}
           REVIEW: ${{ inputs.review && 'force' || '' }}
+          BRIEF: ${{ inputs.brief && 'force' || '' }}
           PROVIDER: ${{ vars.PROVIDER }}
           COMPARE_PROVIDER: ${{ vars.COMPARE_PROVIDER }}
           COMPARE_LIMIT: ${{ vars.COMPARE_LIMIT }}

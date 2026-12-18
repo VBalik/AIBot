@@ -303,7 +303,9 @@ def build_brief(llm, data, state: dict, feeds: list[dict], radar_state: dict, no
     if not any(text for text, _ in external):  # ни официальных страниц, ни AINews: лучше пропустить, чем выдумывать
         log.warning("Сводка: внешние материалы недоступны")
         return None
-    recent = [r for r in state.get("recent", []) if r.get("d", "") >= (now - timedelta(days=RECENT_DAYS)).date().isoformat()]
+    today = now.date().isoformat()  # пункты сегодняшней сводки не мешают её переписать (кнопка brief)
+    recent = [r for r in state.get("recent", [])
+              if (now - timedelta(days=RECENT_DAYS)).date().isoformat() <= r.get("d", "") < today]
     told = "\n".join(f"- {r['d']}: {r['t']}" for r in recent) or "—"
     user = (f"Сегодня {now.date().isoformat()} (UTC). Сводка за последние сутки.\n\n"
             f"Уже было в прошлых сводках (не повторяй без нового поворота):\n{told}\n\n"

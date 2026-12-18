@@ -129,6 +129,7 @@ class Config:
     feedback_repo: str = "VBalik/AIBot-feedback"
     review_every_days: int = 7
     review_force: bool = False
+    brief_force: bool = False        # BRIEF=force: переписать сводку дня сейчас, даже если сегодня уже была
     review_min_score: float = 7.5    # кандидат слабее этого не добавляется
     review_keep_score: float = 1.0   # источник с баллом интереса выше (и без перевеса 👎) не убирается
     review_grace_days: int = 21      # новый источник не убирается, пока не накопит три недели статистики
@@ -172,6 +173,7 @@ class Config:
             feedback_repo=e("FEEDBACK_REPO", "feedback_repo"),
             review_every_days=int(e("REVIEW_EVERY_DAYS", "review_every_days")),
             review_force=_env("REVIEW", "").lower() in ("1", "true", "yes", "force"),
+            brief_force=_env("BRIEF", "").lower() in ("1", "true", "yes", "force"),
             review_min_score=float(e("REVIEW_MIN_SCORE", "review_min_score")),
             review_keep_score=float(e("REVIEW_KEEP_SCORE", "review_keep_score")),
             review_grace_days=int(e("REVIEW_GRACE_DAYS", "review_grace_days")),
@@ -1136,7 +1138,7 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
     bfeed = next((f for f in data.sources.active() if f.get("kind") == "brief"), None)
     bstate = data.state.setdefault("brief", {})
     now = _now()
-    if bfeed is not None and briefmod.due(bstate, now):
+    if bfeed is not None and (briefmod.due(bstate, now) or cfg.brief_force):
         today = now.date().isoformat()
         try:
             got = briefmod.build_brief(writer.llm, data, bstate, data.sources.active(), data.state.get("radar", {}),

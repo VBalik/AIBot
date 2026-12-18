@@ -142,6 +142,11 @@ def check():
         # тот же день — второй раз не пишется; на следующий день модель видит прошлые пункты
         build.run(cfg, data, w, vault, fetch=no_fetch, brief_get=fake_get)
         assert len(w.llm.calls) == 1
+        # по кнопке (BRIEF=force) — переписывается в тот же день
+        cfg_force = build.Config(password="p", lookback_days=10, compare_provider="off", compare_model="off", brief_force=True)
+        build.run(cfg_force, data, w, vault, fetch=no_fetch, brief_get=fake_get)
+        assert len(w.llm.calls) == 2
+        w.llm.calls.pop()
         build._now = lambda: NOW + timedelta(days=1)
         build.run(cfg, data, w, vault, fetch=no_fetch, brief_get=fake_get)
         assert len(w.llm.calls) == 2 and "2026-12-07: OpenAI перевела Codex на Sol" in w.llm.calls[1]
