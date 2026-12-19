@@ -229,6 +229,14 @@ def check_run():
     assert sama["eng"] == 1200000 and sama["hot"] is True, sama
     assert social.x_time("https://x.com/karpathy/status/1886192184808149383").isoformat().startswith("2025-02-02T23:17:15")
     assert social.x_time("https://x.com/h/status/104") is None
+    # старые записи X получают точное время поста при следующем прогоне
+    old = {"id": "x-old", "source": "xposts", "net": "x", "url": "https://x.com/karpathy/status/1886192184808149383",
+           "published": "2025-02-02T00:00:00Z", "added": "2025-02-02T10:00:00Z", "title_ru": "t", "abstract": "a",
+           "full": "ok", "score": 8, "words_en": 5}
+    d2 = make_data()
+    d2.items = {"x-old": dict(old)}
+    build.run(cfg, d2, FakeWriter(), vault, fetch=no_fetch, social_get=fake_get)
+    assert d2.items["x-old"]["published"] == "2025-02-02T23:17:15Z", d2.items["x-old"]
     # короткие посты переводятся все, хотя лимит статей за прогон — один, и не тратят его
     assert all(it["full"] == "ok" for it in data.items.values()), {u: it["full"] for u, it in items.items()}
     statuses = {p["url"] if "url" in p else p["title"]: p["status"] for p in data.state["posts"].values()}

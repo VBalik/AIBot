@@ -1043,6 +1043,10 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
     sections = data.state.setdefault("sections", {})
     due = due_sections(data.state, started, cfg.sections_force)
     log.info("Разделы к обновлению: %s", ", ".join(sorted(due)) or "нет")
+    # посты X, отобранные до 19.12.2026, датированы днём выпуска AINews — ставим точное время поста
+    for it in data.items.values():
+        if it.get("net") == "x" and (t := socialmod.x_time(it.get("url", ""))):
+            it["published"] = _iso(t)
     live: dict[str, Post] = {}
     stats = {"new": 0, "shown": 0, "translated": 0, "compared": 0, "telegram": 0, "errors": 0, "api_errors": 0,
              "added": [], "removed": [], "suggested": [], "restored": []}
