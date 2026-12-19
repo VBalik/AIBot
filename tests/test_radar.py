@@ -198,6 +198,7 @@ def check_run():
 
     # второй прогон: выпуски не скачиваются заново, новых постов нет
     GETS.clear()
+    data.state.pop("sections", None)  # раздел «Новости» снова к обновлению (по расписанию — через 4 часа)
     stats2 = build.run(cfg, data, w, vault, fetch=fake_fetch, article=fake_article, radar_get=fake_get)
     assert stats2["new"] == 0 and GETS == ["https://tldr.tech/api/rss/ai"], (stats2, GETS)
 

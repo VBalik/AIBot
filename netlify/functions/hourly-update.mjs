@@ -7,7 +7,9 @@
 // с правом Actions: Read and write. Переменные подхватываются только при деплое.
 const WORKFLOW = "https://api.github.com/repos/VBalik/AIBot/actions/workflows/update.yml/dispatches";
 const FEED = "https://raw.githubusercontent.com/VBalik/AIBot/data/feed.json";
-const FRESH_MINUTES = 50; // если сервер недавно уже собирал (например, ожило расписание GitHub), второй раз не нужно
+// если сервер недавно уже собирал (например, ожило расписание GitHub), второй раз не нужно.
+// С 19.12.2026 самый частый раздел («Мнения») обновляется раз в 2 часа, поэтому запуск — не чаще чем раз в 100 минут
+const FRESH_MINUTES = 100;
 
 async function minutesSinceBuild() {
   try {

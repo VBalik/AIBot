@@ -255,3 +255,14 @@ class Social:
                 seen.add(key)
                 best.append(f)
         return best
+
+
+def x_time(url: str) -> datetime | None:
+    """Время поста X по его номеру (Snowflake: старшие биты — миллисекунды от 04.11.2010 01:42:54.657 UTC)."""
+    m = STATUS_RE.match(url or "")
+    if not m:
+        return None
+    sid = int(m.group(2))
+    if sid < 1 << 32:  # старые номера (до 2010) времени не содержат
+        return None
+    return datetime.fromtimestamp(((sid >> 22) + 1288834974657) / 1000, timezone.utc)
