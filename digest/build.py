@@ -82,6 +82,51 @@ def _env(name: str, default: str) -> str:
     return os.environ.get(name) or default
 
 
+# Свежесть и частота обновления разделов (решение Валерия 19.12.2026).
+# SECTION_HOURS — как часто сервер проверяет источники раздела (сборщик запускается примерно раз в два часа,
+# раздел обрабатывается, если с его прошлой проверки прошло не меньше SECTION_HOURS − SECTION_SLACK_MIN).
+# WINDOWS — что показывает страница (уходит в feed.json, страница берёт оттуда — правка не требует деплоя):
+#   hours — предельный возраст записи; hot_hours — для очень цитируемых постов «Мнений» (hot в элементе);
+#   latest — «Сводка»: только последняя; min_score — «Аналитика»: только самое резонансное.
+# Новые посты старше предела своего раздела сервер не оценивает (не тратит модель).
+SECTION_HOURS = {"social": 2, "brief": 4, "news": 4, "analysis": 12}
+SECTION_SLACK_MIN = 30
+WINDOWS = {
+    "social": {"hours": 24, "hot_hours": 36},
+    "brief": {"hours": 24, "latest": True},
+    "news": {"hours": 47},
+    "analysis": {"hours": 72, "min_score": 8},
+}
+KIND_MIN_SCORE = {"analysis": WINDOWS["analysis"]["min_score"]}
+ANALYSIS_HINT = ("Раздел «Аналитика»: 8+ — только резонансные тексты влиятельных авторов, которые широко обсуждают, "
+                 "цитируют и на которые ссылаются (новая сильная мысль, важное исследование, громкий прогноз). "
+                 "Добротный, но рядовой пост — не выше 7.")
+# «Мнения»: очень цитируемый или резонансный пост (показывается до hot_hours)
+HOT_X_REACTIONS = 5000      # реакций в «Top tweets» AINews
+HOT_X_CITES = 3             # или сводка AINews сослалась на пост столько раз
+HOT_BSKY_REACTIONS = 300    # лайки + 2×репосты + 3×цитаты
+
+
+def kind_of(feed: dict) -> str:
+    return feed.get("kind", "analysis")
+
+
+def max_age(kind: str) -> timedelta:
+    w = WINDOWS.get(kind, {})
+    return timedelta(hours=w.get("hot_hours", w.get("hours", 24 * 10)))
+
+
+def due_sections(state: dict, now: datetime, force: bool = False) -> set[str]:
+    """Разделы, которые пора обновить: с прошлой проверки прошло SECTION_HOURS (с запасом SECTION_SLACK_MIN)."""
+    last = state.get("sections", {})
+    out = set()
+    for kind, hours in SECTION_HOURS.items():
+        t = last.get(kind)
+        if force or not t or now - _parse_iso(t) >= timedelta(hours=hours, minutes=-SECTION_SLACK_MIN):
+            out.add(kind)
+    return out
+
+
 PROVIDERS = ("openai", "gemini", "claude")  # порядок выбора при PROVIDER=auto: сначала движки с кредитами подписок
 
 
@@ -129,7 +174,8 @@ class Config:
     feedback_repo: str = "VBalik/AIBot-feedback"
     review_every_days: int = 7
     review_force: bool = False
-    brief_force: bool = False        # BRIEF=force: переписать сводку дня сейчас, даже если сегодня уже была
+    brief_force: bool = False        # BRIEF=force: переписать сводку сейчас, не дожидаясь её срока
+    sections_force: bool = False     # SECTIONS=all: обновить все разделы сейчас, не дожидаясь их срока
     review_min_score: float = 7.5    # кандидат слабее этого не добавляется
     review_keep_score: float = 1.0   # источник с баллом интереса выше (и без перевеса 👎) не убирается
     review_grace_days: int = 21      # новый источник не убирается, пока не накопит три недели статистики
@@ -174,6 +220,7 @@ class Config:
             review_every_days=int(e("REVIEW_EVERY_DAYS", "review_every_days")),
             review_force=_env("REVIEW", "").lower() in ("1", "true", "yes", "force"),
             brief_force=_env("BRIEF", "").lower() in ("1", "true", "yes", "force"),
+            sections_force=_env("SECTIONS", "").lower() in ("1", "true", "yes", "all", "force"),
             review_min_score=float(e("REVIEW_MIN_SCORE", "review_min_score")),
             review_keep_score=float(e("REVIEW_KEEP_SCORE", "review_keep_score")),
             review_grace_days=int(e("REVIEW_GRACE_DAYS", "review_grace_days")),
@@ -242,6 +289,7 @@ class Post:
     # текст, который скачивается только когда нужен (посты X: в state.json текстов нет — ветка публичная)
     loader: Callable[[], str] | None = None
     meta: dict = field(default_factory=dict)  # поля элемента feed.json от источника (вкладка «Мнения»: who, handle, net)
+    issue: datetime | None = None  # выпуск подборки или день (лимит max_per_issue); по умолчанию — published
 
     @property
     def text(self) -> str:
@@ -727,6 +775,8 @@ class Writer:
                   "оригинальный анализ и собственные эксперименты автора ценнее пересказа новостей.")
         if post.feed.get("score_hint"):
             system += "\n\n" + post.feed["score_hint"]
+        if kind_of(post.feed) == "analysis":
+            system += "\n\n" + ANALYSIS_HINT
         user = (f"Источник: {post.feed['name']} ({post.feed['author']})\nЗаголовок: {post.title}\n"
                 f"{'(Это только начало платного поста.)' if post.paywalled else ''}\n\n"
                 f"Текст (начало):\n{post.text[:12000]}")
@@ -871,6 +921,8 @@ class DataDir:
     def mark(self, post: Post, status: str, score=None, reason=None) -> None:
         self.state["posts"][post.id] = {"status": status, "score": score, "reason": reason, "source": post.feed["id"],
                                         "title": post.title, "published": _iso(post.published)}
+        if post.issue is not None and post.issue != post.published:
+            self.state["posts"][post.id]["issue"] = _iso(post.issue)
 
     def full_path(self, pid: str, engine: str | None = None) -> Path:
         return self.root / "full" / (f"{pid}--{engine}.json" if engine else f"{pid}.json")
@@ -899,6 +951,8 @@ class DataDir:
             "source_candidates": [{**c, **({"icon": p} if (p := iconsmod.public_path(self.sources, c["id"])) else {})}
                                   for c in self.sources.data.get("candidates", [])[:10]],
             "crypto": self.crypto,
+            "windows": WINDOWS,  # что показывает страница в каждом разделе (свежесть, порог «Аналитики»)
+            "sections_at": self.state.get("sections", {}),  # когда сервер последний раз обновлял каждый раздел
             "items": items,
         }
         _write_json(self.root / "feed.json", feed)
@@ -943,21 +997,25 @@ def social_posts(feed: dict, soc: "socialmod.Social", since: datetime) -> list[P
     if feed["radar"] == "x-ainews":
         soc.refresh_x(feed, since)
         for date, tw in soc.x_candidates(feed, since):
+            when = socialmod.x_time(tw["u"]) or date  # время самого поста (из его номера), а не выпуска сводки
             numbers = ", ".join(x for x in (f"реакций {tw['e']}" if tw.get("e") else "",
                                             f"ссылок на него в сводке AINews: {tw['n']}") if x)
             post = Post(id=post_id(feed, tw["u"]), feed={**feed, "name": f"X, @{tw['h']}", "author": numbers},
                         title=f"Пост @{tw['h']} в X" + (f": {tw['t']}" if tw.get("t") else ""), url=tw["u"],
-                        published=date, html="", meta={"handle": "@" + tw["h"], "net": "x"})
+                        published=when, issue=date, html="",
+                        meta={"handle": "@" + tw["h"], "net": "x", "eng": tw.get("e", 0),
+                              "hot": tw.get("e", 0) >= HOT_X_REACTIONS or tw.get("n", 0) >= HOT_X_CITES})
             post.loader = _x_loader(soc, post)
             posts.append(post)
     elif feed["radar"] == "bluesky":
         for c in soc.bsky_candidates(feed, since):
-            # день, а не точное время: лимит max_per_issue считается по дню (как по выпуску подборки)
+            # лимит max_per_issue считается по дню (как по выпуску подборки), показывается точное время поста
             day = c["d"].replace(hour=0, minute=0, second=0, microsecond=0)
             posts.append(Post(id=post_id(feed, c["u"]), feed={**feed, "name": f"Bluesky, {c['who']} (@{c['h']})",
                                                                "author": f"реакций {c['e']}"},
-                              title=f"Пост {c['who']} в Bluesky", url=c["u"], published=day, html=c["html"],
-                              meta={"who": c["who"], "handle": "@" + c["h"], "net": "bluesky"}))
+                              title=f"Пост {c['who']} в Bluesky", url=c["u"], published=c["d"], issue=day,
+                              html=c["html"], meta={"who": c["who"], "handle": "@" + c["h"], "net": "bluesky",
+                                                    "eng": c["e"], "hot": c["e"] >= HOT_BSKY_REACTIONS}))
     return posts
 
 
@@ -981,6 +1039,10 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
     rd = radarmod.Radar(data.state.setdefault("radar", {}), get=radar_get)
     soc = socialmod.Social(data.state.setdefault("social", {}), get=social_get)
     cutoff = _now() - timedelta(days=cfg.lookback_days)
+    started = _now()
+    sections = data.state.setdefault("sections", {})
+    due = due_sections(data.state, started, cfg.sections_force)
+    log.info("Разделы к обновлению: %s", ", ".join(sorted(due)) or "нет")
     live: dict[str, Post] = {}
     stats = {"new": 0, "shown": 0, "translated": 0, "compared": 0, "telegram": 0, "errors": 0, "api_errors": 0,
              "added": [], "removed": [], "suggested": [], "restored": []}
@@ -997,11 +1059,14 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
     taken: dict[tuple[str, str], int] = {}
     for p in data.state["posts"].values():
         if p.get("status") in ("shown", "skipped"):
-            key = (p.get("source"), p.get("published"))
+            key = (p.get("source"), p.get("issue") or p.get("published"))
             taken[key] = taken.get(key, 0) + 1
     for feed in sorted(data.sources.active(), key=lambda f: bool(f.get("radar"))):
         if feed.get("kind") == "brief":
             continue  # сводку дня сервер пишет сам (шаг 3б), это не лента
+        if kind_of(feed) not in due:
+            continue  # раздел обновляется реже (SECTION_HOURS)
+        oldest = max(cutoff, _now() - max_age(kind_of(feed)))
         try:
             if feed.get("kind") == "social":
                 posts = social_posts(feed, soc, cutoff)
@@ -1017,13 +1082,13 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
                 known_urls.add(radarmod.norm_url(post.url))
             if data.seen(post.id):
                 continue
-            if post.published < cutoff:
-                data.mark(post, "old")
+            if post.published < oldest:
+                data.mark(post, "old")  # старше, чем раздел показывает, — модель не тратим
                 continue
             if feed.get("radar") and radarmod.norm_url(post.url) in known_urls:
                 data.mark(post, "dup")  # уже есть в ленте из своего источника
                 continue
-            issue_key = (feed["id"], _iso(post.published))
+            issue_key = (feed["id"], _iso(post.issue or post.published))
             if feed.get("radar") and taken.get(issue_key, 0) >= feed.get("max_per_issue", 4):
                 continue  # из этого выпуска уже взято достаточно; не помечаем — вдруг место освободится
             complete_post(post, article)
@@ -1036,7 +1101,8 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
             stats["new"] += 1
             try:
                 score, reason = writer.score(post)
-                abstract = writer.abstract(post) if score >= max(cfg.show_min_score, feed.get("min_score", 0)) else None
+                floor = max(cfg.show_min_score, feed.get("min_score", 0), KIND_MIN_SCORE.get(kind_of(feed), 0))
+                abstract = writer.abstract(post) if score >= floor else None
             except Exception as exc:
                 log.error("Не удалось обработать «%s»: %s", post.title, exc)
                 problem(f"Оценка/абстракт «{post.title}»: {exc}")
@@ -1087,8 +1153,10 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
             continue
         post = live.get(it["id"])
         if post is None:
-            it["full"] = "unavailable"
-            continue
+            src = data.sources.get(it["source"]) or {}
+            if kind_of(src) in due:  # раздел проверен, а поста в ленте уже нет
+                it["full"] = "unavailable"
+            continue  # иначе переведём, когда раздел снова будут обновлять
         complete_post(post, article)
         if post.feed.get("radar") and len(post.text) < post.feed.get("article_min", 500):
             it["full"] = "unavailable"  # страница первоисточника перестала отдавать текст
@@ -1138,11 +1206,11 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
     bfeed = next((f for f in data.sources.active() if f.get("kind") == "brief"), None)
     bstate = data.state.setdefault("brief", {})
     now = _now()
-    if bfeed is not None and (briefmod.due(bstate, now) or cfg.brief_force):
+    if bfeed is not None and ("brief" in due or cfg.brief_force):
         today = now.date().isoformat()
         try:
             got = briefmod.build_brief(writer.llm, data, bstate, data.sources.active(), data.state.get("radar", {}),
-                                       now, get=brief_get)
+                                       now, get=brief_get, force=cfg.brief_force)
         except Exception as exc:  # noqa: BLE001
             log.error("Сводка дня не написана: %s", exc)
             problem(f"Сводка дня: {exc}")
@@ -1160,11 +1228,10 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
             }
             bstate["last_date"] = today
             stats["brief"] = 1
-            log.info("Сводка дня: %s", got["title_ru"])
-            data.save()
-        elif now.hour >= briefmod.BRIEF_HOUR_UTC + 6:
-            bstate["last_date"] = today  # до полудня (UTC) не вышло — пропускаем день, завтра снова
-            data.save()
+            log.info("Сводка: %s", got["title_ru"])
+        if got or bstate.get("unchanged"):
+            sections["brief"] = _iso(started)  # не вышло (нет материалов) — попробуем в следующий прогон
+        data.save()
 
     # 4. Зеркало в Telegram
     if tg is not None:
@@ -1192,6 +1259,8 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
                 problem(f"Пересмотр источников: {exc}", api=False)
         data.save()
 
+    for kind in due - ({"brief"} if bfeed is not None else set()):
+        sections[kind] = _iso(started)  # у сводки отметка ставится в шаге 3б, когда она написана
     data.trim(cfg.keep_items)
     # итог прогона лежит в ветке data — по нему видно, что пошло не так, без доступа к журналу Actions
     data.state["last_run"] = {"at": _iso(_now()), "engine": writer.llm.name, "stats": stats,

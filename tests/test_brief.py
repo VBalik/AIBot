@@ -1,4 +1,4 @@
-"""Сводка дня: материалы, ссылки только из материалов, раз в сутки, открытый файл.
+"""Сводка: материалы за 24 часа, ссылки только из материалов, каждые 4 часа, открытый файл.
 
     python tests/test_brief.py
 
@@ -41,6 +41,7 @@ PAGES = {u: PAGE.format(text=f"New feature from {v}: something useful happened i
 PAGES["https://openai.com/news/rss.xml"] = rss([
     ("GPT-6.2 Sol in Codex", "https://openai.com/index/sol-codex", NOW - timedelta(hours=20), "Sol now powers Codex."),
     ("Old news", "https://openai.com/index/old", NOW - timedelta(days=10), "old"),
+    ("Yesterday morning", "https://openai.com/index/yday", NOW - timedelta(hours=26), "older than a day"),
 ])
 PAGES["https://blog.google/technology/ai/rss/"] = rss([])
 PAGES["https://deepmind.google/blog/rss.xml"] = rss([])
@@ -106,10 +107,6 @@ def no_fetch(feed):
 
 
 def check():
-    # раз в сутки и не раньше BRIEF_HOUR_UTC
-    assert not brief.due({}, NOW.replace(hour=3))
-    assert brief.due({}, NOW) and not brief.due({"last_date": "2026-12-07"}, NOW)
-
     cfg = build.Config(password="p", lookback_days=10, compare_provider="off", compare_model="off")
     data = make_data()
     vault = build.Vault("p", None, 1000)
@@ -121,6 +118,7 @@ def check():
         assert stats["errors"] == 0 and stats.get("brief") == 1, data.state["last_run"]
         user = w.llm.calls[0]
         assert "GPT-6.2 Sol in Codex" in user and "Old news" not in user  # RSS — только свежее
+        assert "Yesterday morning" not in user  # старше 24 часов
         assert "New feature from Anthropic" in user and "Neon rolled out" in user
         assert "@Google (https://x.com/Google/status/555)" in user  # ссылки AINews видны модели
         assert "Пост Карпатого" in user and "Andrej Karpathy" in user  # то, что дайджест отобрал за сутки
@@ -139,24 +137,38 @@ def check():
         assert "<h2>Новые приёмы</h2>" in html and html.endswith("<p><b>ИИ ушёл в поиск и код.</b></p>")
         assert [r["t"] for r in data.state["brief"]["recent"]] == ["OpenAI перевела Codex на Sol", "Google выкатила Neon в Поиск"]
 
-        # тот же день — второй раз не пишется; на следующий день модель видит прошлые пункты
+        # через час — рано (раз в 4 часа); через 4 часа с теми же материалами модель не вызывается
+        build._now = lambda: NOW + timedelta(hours=1)
         build.run(cfg, data, w, vault, fetch=no_fetch, brief_get=fake_get)
         assert len(w.llm.calls) == 1
+        build._now = lambda: NOW + timedelta(hours=4)
+        build.run(cfg, data, w, vault, fetch=no_fetch, brief_get=fake_get)
+        assert len(w.llm.calls) == 1 and data.state["sections"]["brief"] == "2026-12-07T10:01:00Z"
+        # появился новый материал — через 4 часа сводка переписывается; пункты последних суток не «уже было»
+        data.items["x-2"] = {**data.items["willison-1"], "id": "x-2", "title_ru": "Новый пост", "added": "2026-12-07T12:00:00Z"}
+        build._now = lambda: NOW + timedelta(hours=8)
+        build.run(cfg, data, w, vault, fetch=no_fetch, brief_get=fake_get)
+        assert len(w.llm.calls) == 2 and "Уже было в прошлых сводках (не повторяй без нового поворота):\n—" in w.llm.calls[1]
+        assert data.items["brief-2026-12-07"]["published"] == "2026-12-07T14:01:00Z"
+        assert len(data.state["brief"]["recent"]) == 2  # пункты прежней версии заменены
+        w.llm.calls.pop()
+        build._now = lambda: NOW
         # по кнопке (BRIEF=force) — переписывается в тот же день
         cfg_force = build.Config(password="p", lookback_days=10, compare_provider="off", compare_model="off", brief_force=True)
         build.run(cfg_force, data, w, vault, fetch=no_fetch, brief_get=fake_get)
         assert len(w.llm.calls) == 2
         w.llm.calls.pop()
-        build._now = lambda: NOW + timedelta(days=1)
+        build._now = lambda: NOW + timedelta(days=1, hours=1)
         build.run(cfg, data, w, vault, fetch=no_fetch, brief_get=fake_get)
         assert len(w.llm.calls) == 2 and "2026-12-07: OpenAI перевела Codex на Sol" in w.llm.calls[1]
 
-        # всё недоступно — сводки нет, ошибки нет, день не пропущен до полудня
+        # всё недоступно — сводки нет, ошибки нет, следующий прогон попробует снова
         data2 = make_data()
         data2.items = {}
         build._now = lambda: NOW
         build.run(cfg, data2, FakeWriter(), vault, fetch=no_fetch, brief_get=lambda u: (_ for _ in ()).throw(RuntimeError("down")))
         assert "brief-2026-12-07" not in data2.items and "last_date" not in data2.state["brief"]
+        assert "brief" not in data2.state["sections"]
     finally:
         build._now = real_now
 

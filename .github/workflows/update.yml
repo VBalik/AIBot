@@ -1,6 +1,6 @@
 name: Update digest
 
-# Каждый час: читает ленты, пишет абстракты, переводит, публикует данные в ветку `data`
+# Примерно раз в два часа: читает ленты, пишет абстракты, переводит, публикует данные в ветку `data`
 # и (если задан TELEGRAM_BOT_TOKEN) отправляет готовые статьи в Telegram. Раз в неделю пересматривает источники
 # по оценкам и чтению Валерия (закрытый репозиторий AIBot-feedback, секрет FEEDBACK_TOKEN).
 # Ветка `data` перезаписывается одним коммитом (без истории), чтобы репозиторий не разрастался.
@@ -10,7 +10,9 @@ on:
   schedule:
     # GitHub выполняет расписание с большими пропусками (17–19.11.2026 из 24 ежечасных запусков в сутки
     # проходило 3–4). Поэтому попыток шесть в час, а шаг gate пропускает лишние: если сервер обновлял
-    # данные меньше 50 минут назад, сборка не запускается (это занимает секунды и ничего не стоит).
+    # данные меньше 100 минут назад, сборка не запускается (это занимает секунды и ничего не стоит).
+    # С 19.12.2026 разделы обновляются с разной частотой (build.SECTION_HOURS): «Мнения» — каждые 2 часа,
+    # «Сводка» и «Новости» — 4, «Аналитика» — 12; самый частый раздел задаёт шаг запусков — 2 часа.
     - cron: "3-59/10 * * * *"
   workflow_dispatch:
     inputs:
@@ -24,7 +26,12 @@ on:
         required: false
         default: false
       brief:
-        description: "Переписать сводку дня сейчас (даже если сегодня уже была)"
+        description: "Переписать сводку сейчас (не дожидаясь её срока)"
+        type: boolean
+        required: false
+        default: false
+      sections:
+        description: "Обновить все разделы сейчас (не дожидаясь их срока)"
         type: boolean
         required: false
         default: false
@@ -58,7 +65,7 @@ jobs:
           except Exception:
               print(9999)')
           echo "Данные обновлялись $age мин назад"
-          if [ "$age" -ge 50 ]; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
+          if [ "$age" -ge 100 ]; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
 
   build:
     needs: gate
@@ -95,6 +102,7 @@ jobs:
           FEEDBACK_TOKEN: ${{ secrets.FEEDBACK_TOKEN }}
           REVIEW: ${{ inputs.review && 'force' || '' }}
           BRIEF: ${{ inputs.brief && 'force' || '' }}
+          SECTIONS: ${{ inputs.sections && 'all' || '' }}
           PROVIDER: ${{ vars.PROVIDER }}
           COMPARE_PROVIDER: ${{ vars.COMPARE_PROVIDER }}
           COMPARE_LIMIT: ${{ vars.COMPARE_LIMIT }}

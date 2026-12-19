@@ -23,6 +23,7 @@ UI = OUT / "data-ui"
 shutil.rmtree(UI, ignore_errors=True)
 shutil.copytree(OUT / "data", UI)
 feed = json.loads((UI / "feed.json").read_text())
+feed.pop("windows", None)  # даты в данных фиксированные; окна свежести проверяются отдельно, в конце
 for s in feed["sources"]:
     s["kind"] = "news" if s["id"] in ("latentspace", "willison") else "analysis"
 feed["source_history"] = [{"at": "2026-11-16T09:00:00Z", "kind": "removed", "id": "willison", "name": "Simon Willison",
@@ -172,7 +173,7 @@ with sync_playwright() as p:
     assert page.inner_text("#updated").startswith("Сервер проверял источники")
     # справа под шестерёнкой — версия и просмотры «сегодня/всего»; браузер под управлением программы не считается
     page.wait_for_function("document.getElementById('release').textContent.endsWith('3/41')")
-    assert page.inner_text("#release") == "1.2 3/41", page.inner_text("#release")
+    assert page.inner_text("#release") == "1.3 3/41", page.inner_text("#release")
     assert VIEWS and set(VIEWS) == {"GET"}, VIEWS
     gear = page.locator("#open-settings svg").bounding_box()
     rel = page.locator("#release").bounding_box()
@@ -213,7 +214,7 @@ with sync_playwright() as p:
     page.click("#tab-brief")
     page.wait_for_function("document.getElementById('tab-brief').getAttribute('aria-selected') === 'true'")
     assert page.locator("#pane-brief .entry").count() == 1 and page.is_hidden("#pane-brief .filters")
-    assert "каждое утро" in page.inner_text("#pane-brief .source-note")
+    assert "каждые 4 часа" in page.inner_text("#pane-brief .source-note")
     meta = page.inner_text("#pane-brief .entry-meta")
     assert meta.startswith("Сводка дня,") and "чтения" not in meta, meta
     assert page.inner_text("#pane-brief .entry-state") == "Полная сводка"
@@ -667,6 +668,35 @@ with sync_playwright() as p:
     wp.evaluate("document.getElementById('toast').textContent = ''")
     wp.keyboard.press("r")
     wp.wait_for_function("document.getElementById('toast').textContent.includes('Новых текстов нет')", timeout=10000)
+
+    # окна свежести из feed.json (19.12.2026): новости 47 ч, мнения 24 ч (цитируемые 36), аналитика 72 ч и оценка 8+,
+    # сводка — только последняя за сутки
+    import datetime as dt
+    ago = lambda h: (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    feed4 = json.loads((UI / "feed.json").read_text())
+    feed4["windows"] = {"social": {"hours": 24, "hot_hours": 36}, "brief": {"hours": 24, "latest": True},
+                        "news": {"hours": 47}, "analysis": {"hours": 72, "min_score": 8}}
+    base = {k: v for k, v in ITEM["latentspace"].items() if k not in ("alt",)}
+    soc = next(it for it in feed4["items"] if it.get("net") == "x")
+    brf = next(it for it in feed4["items"] if it["source"] == "brief")
+    ana = ITEM["dwarkesh"]
+    mk = lambda src, i, **kw: {**src, "id": f"w-{i}", "title_ru": f"Окно {i}", "added": ago(0), **kw}
+    feed4["items"] = sorted([
+        mk(base, "news-10h", published=ago(10)), mk(base, "news-50h", published=ago(50)),
+        mk(soc, "soc-20h", published=ago(20)), mk(soc, "soc-30h", published=ago(30)),
+        mk(soc, "soc-30h-hot", published=ago(30), hot=True), mk(soc, "soc-40h-hot", published=ago(40), hot=True),
+        mk(ana, "ana-60h-9", published=ago(60), score=9), mk(ana, "ana-60h-7", published=ago(60), score=7),
+        mk(ana, "ana-80h-9", published=ago(80), score=9),
+        mk(brf, "brief-new", published=ago(2)), mk(brf, "brief-old", published=ago(6)),
+    ], key=lambda it: it["published"], reverse=True)
+    (UI / "feed.json").write_text(json.dumps(feed4, ensure_ascii=False))
+    wp.reload()
+    wp.wait_for_selector('#pane-news .entry')
+    shown = {k: [t.split("\n")[-1] for t in wp.locator(f"#pane-{k} .entry-title").all_inner_texts()]
+             for k in ("social", "brief", "news", "analysis")}
+    assert shown == {"social": ["Окно soc-20h", "Окно soc-30h-hot"], "brief": ["Окно brief-new"],
+                     "news": ["Окно news-10h"], "analysis": ["Окно ana-60h-9"]}, shown
+    assert "47 часов" in wp.inner_text("#pane-news .source-note")
     browser.close()
 
 srv.shutdown()

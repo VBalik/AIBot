@@ -74,10 +74,11 @@ def rss(items):
 
 FEEDS_XML = {
     "importai": rss([("ia-1", "Import AI 481: AI sub-contractors &amp; more", 1, rich),
-                     ("ia-old", "Ancient post", 60, "<p>old</p>")]),
+                     ("ia-old", "Ancient post", 60, "<p>old</p>"),
+                     ("ia-stale", "Four days old analysis", 3.5, rich)]),
     "latentspace": rss([("ls-news", "[AINews] Daily recap", 0.5, rich),
                         ("ls-1", "Building Visual Intelligence", 2, rich)]),
-    "interconnects": rss([("ic-paid", "How big is the open model economy today?", 3, paywalled),
+    "interconnects": rss([("ic-paid", "How big is the open model economy today?", 2.8, paywalled),
                           ("ic-boring", "Boring housekeeping note", 2, "<p>meh</p>")]),
     "dwarkesh": rss([("dw-1", "Paul Christiano — interview", 1.5, huge)]),
 }
@@ -261,7 +262,25 @@ def run_pass(cfg, out, tg=None):
     data = build.DataDir(out)
     vault = build.Vault(PASSWORD, data.crypto, 1000)
     main, extras = writers(cfg)
+    data.state.pop("sections", None)  # прогоны подряд: все разделы обновляются (расписание — check_sections)
     return build.run(cfg, data, main, vault, fetch=fetch, extras=extras, tg=tg)
+
+
+def check_sections():
+    """Частота обновления разделов и окна свежести (решение Валерия 19.12.2026)."""
+    t = build._now()
+    iso = build._iso
+    assert build.due_sections({}, t) == {"social", "brief", "news", "analysis"}
+    st = {"sections": {k: iso(t) for k in build.SECTION_HOURS}}
+    assert build.due_sections(st, t + timedelta(hours=1)) == set()
+    assert build.due_sections(st, t + timedelta(minutes=95)) == {"social"}  # 2 ч с запасом 30 мин
+    assert build.due_sections(st, t + timedelta(hours=3, minutes=35)) == {"social", "brief", "news"}
+    assert "analysis" not in build.due_sections(st, t + timedelta(hours=11))
+    assert "analysis" in build.due_sections(st, t + timedelta(hours=11, minutes=31))
+    assert build.due_sections(st, t, force=True) == set(build.SECTION_HOURS)
+    assert build.max_age("news") == timedelta(hours=47) and build.max_age("social") == timedelta(hours=36)
+    assert build.max_age("analysis") == timedelta(hours=72)
+    print("разделы: расписание 2/4/4/12 ч, предельный возраст — ok")
 
 
 # ---------- Telegram Bot API (имитация) ----------
@@ -473,6 +492,7 @@ def check_provider_logic():
 
 def main():
     check_provider_logic()
+    check_sections()
     by_id = {f["id"]: f for f in build.FEEDS}
     build.FEEDS[:] = [by_id[k] for k in ("importai", "latentspace", "interconnects", "dwarkesh", "willison")]
 
@@ -493,6 +513,22 @@ def main():
     assert calls["g_429"] == 1 and calls["g_score"] == 5 and calls["g_abstract"] == 4 and calls["g_truncated"] >= 1
     assert calls["c_score"] == 0 and calls["c_abstract"] == 0 and calls["c_translate"] >= 1 and calls["c_truncated"] >= 1
     assert state["compare_done"] == {"claude": 1}
+    stale = next(v for v in state["posts"].values() if v["title"] == "Four days old analysis")
+    assert stale["status"] == "old"  # старше 72 ч — «Аналитика» его не показывает, модель не тратится
+    assert feed["windows"]["news"]["hours"] == 47 and feed["windows"]["analysis"]["min_score"] == 8
+    assert set(feed["sections_at"]) == {"social", "brief", "news", "analysis"}
+    # раздел, который недавно обновлялся, не проверяется, а его непереведённые посты ждут следующего раза
+    data = build.DataDir(OUT)
+    pending_before = sum(it["full"] == "pending" for it in data.items.values())
+    fetched = []
+    main_w, extras_w = writers(cfg)
+    build.run(cfg, data, main_w, build.Vault(PASSWORD, data.crypto, 1000),
+              fetch=lambda f: fetched.append(f["id"]) or fetch(f), extras=extras_w)
+    assert fetched == [], fetched
+    data = build.DataDir(OUT)
+    assert sum(it["full"] == "pending" for it in data.items.values()) == pending_before
+    assert not any(it["full"] == "unavailable" for it in data.items.values())
+    print("разделы: недавно обновлённый раздел не проверяется, переводы ждут — ok")
     lr = state["last_run"]
     assert lr["engine"] == "gemini" and lr["stats"]["translated"] == 1 and lr["stats"]["api_errors"] == 0
     assert any("Simon Willison" in e for e in lr["errors"])

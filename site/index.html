@@ -635,7 +635,7 @@ const KINDS = ["social", "brief", "news", "analysis"];
 const KIND_RU = { social: "Мнения", brief: "Сводка", news: "Новости", analysis: "Аналитика" };
 const NET_RU = { x: "X", bluesky: "Bluesky" };
 const HOUR = 3600e3;
-const APP_VERSION = "1.2";  // номер выпуска: каждый выложенный выпуск страницы +1 после точки (1.0, 1.1 … 1.9, 1.10); по нему приложение узнаёт, что пора перезагрузиться
+const APP_VERSION = "1.3";  // номер выпуска: каждый выложенный выпуск страницы +1 после точки (1.0, 1.1 … 1.9, 1.10); по нему приложение узнаёт, что пора перезагрузиться
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -982,7 +982,8 @@ async function refresh(manual) {
       if (!feed) return;
       const before = new Set(ITEMS.keys());
       applyFeed(feed);
-      const added = FEED.items.filter((it) => !before.has(it.id));
+      const shown = new Set(KINDS.flatMap((k) => visibleItems(k).map((it) => it.id)));
+      const added = FEED.items.filter((it) => !before.has(it.id) && shown.has(it.id));
       added.forEach((it) => freshIds.add(it.id));
       renderAll(true);
       checkAppUpdate();
@@ -1063,10 +1064,30 @@ function renderAll(keepScroll = false) {
   if (scrolls) $$(".pane").forEach((p, i) => (p.scrollTop = scrolls[i]));
   if (!$("#sheet-sources").hidden) renderSources();
 }
+// Свежесть разделов (решение Валерия 19.12.2026): окна приходят с сервером в feed.json (windows), правка их
+// деплоя не требует. hours — предельный возраст; hot_hours — для очень цитируемых постов «Мнений»;
+// latest — только последняя запись («Сводка»); min_score — порог оценки («Аналитика»: самое резонансное).
+const FRESH_RU = {
+  news: "Тексты за последние 47 часов, обновление каждые 4 часа. ",
+  analysis: "Только самое резонансное за 72 часа, обновление каждые 12 часов. ",
+};
+const EVERY_RU = { social: "каждые 2 часа", brief: "каждые 4 часа", news: "каждые 4 часа", analysis: "каждые 12 часов" };
+function visibleItems(kind) {
+  const all = FEED.items.filter((it) => kindOf(it) === kind);
+  const w = (FEED.windows || {})[kind];
+  if (!w) return all;
+  const now = Date.now();
+  const list = all.filter((it) => {
+    const h = it.hot && w.hot_hours ? w.hot_hours : w.hours;
+    if (h && now - Date.parse(it.published) > h * 3600e3) return false;
+    return !(w.min_score && (it.score || 0) < w.min_score);
+  });
+  return w.latest ? list.slice(0, 1) : list;  // FEED.items отсортированы от новых к старым
+}
 function renderPane(kind) {
   const pane = $(`#pane-${kind}`);
   const srcs = [...SOURCES.values()].filter((s) => s.kind === kind && s.active !== false);
-  const items = FEED.items.filter((it) => kindOf(it) === kind);
+  const items = visibleItems(kind);
   const n = items.length;
   $(`#tab-${kind} .cnt`).textContent = n ? String(n) : "";
   $(".pane-title small", pane).textContent = `${srcs.length} ${plural(srcs.length, "источник", "источника", "источников")}`;
@@ -1083,12 +1104,12 @@ function renderPane(kind) {
   const note = $(".source-note", pane);
   $(".filters", pane).hidden = kind === "brief";
   if (kind === "brief") {
-    note.innerHTML = `<b>Сводка</b>: каждое утро — что нового у Google, Anthropic, OpenAI и xAI: модели, возможности и приёмы работы с ИИ. Пишет ИИ по официальным спискам изменений и всему, что дайджест отобрал за сутки.`;
+    note.innerHTML = `<b>Сводка</b>: главное в ИИ за последние 24 часа — модели, возможности и приёмы работы. Обновляется каждые 4 часа; пишет ИИ по официальным спискам изменений и всему, что дайджест отобрал за сутки.`;
   } else if (f === "all" && kind === "social") {
-    note.innerHTML = `<b>Мнения</b>: что пишут о развитии ИИ влиятельные люди — самые обсуждаемые посты в X (их отбирает сводка AINews) и в Bluesky.`;
+    note.innerHTML = `<b>Мнения</b>: что пишут о развитии ИИ влиятельные люди — самые обсуждаемые посты в X (их отбирает сводка AINews) и в Bluesky за последние сутки (очень цитируемые — за полтора дня).`;
   } else if (f === "all") {
     note.innerHTML = srcs.length
-      ? `<b>${KIND_RU[kind]}</b>: ${srcs.length} ${plural(srcs.length, "источник", "источника", "источников")}. Нажмите на плитку, чтобы оставить один.`
+      ? `<b>${KIND_RU[kind]}</b>: ${srcs.length} ${plural(srcs.length, "источник", "источника", "источников")}. ${FRESH_RU[kind] || ""}Нажмите на плитку, чтобы оставить один.`
       : `<b>${KIND_RU[kind]}</b>: источники этого раздела появятся после ближайшего обновления.`;
   } else {
     const s = SOURCES.get(f);
@@ -1101,7 +1122,7 @@ function renderPane(kind) {
   const ol = $(".entries", pane);
   if (!list.length) {
     ol.innerHTML = `<li class="empty">${f === "all"
-      ? "Здесь пока пусто. Новые тексты появятся после ближайшего обновления — сервер проверяет источники каждый час."
+      ? `Свежих текстов пока нет. Раздел показывает только свежее, а сервер обновляет его ${EVERY_RU[kind] || "регулярно"}.`
       : "Из этого источника пока нет отобранных текстов."}</li>`;
     return;
   }

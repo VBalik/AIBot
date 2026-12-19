@@ -6,8 +6,10 @@
 «Сам составляй такой синтетический дайджест за один день, что вышло нового, чтобы мне быть в теме,
 обладать самыми последними передовыми техниками использования ИИ». Вкладка «Сводка» — вторая, после «Мнений».
 
-Раз в сутки (первый прогон после BRIEF_HOUR_UTC) модель шага abstract пишет по-русски сводку за прошедшие
-сутки: новое по каждой из четырёх компаний (модели, возможности, цены, инструменты — что это даёт и как
+С 19.12.2026 (решение Валерия) сводка переписывается каждые 4 часа (build.SECTION_HOURS) и охватывает только
+последние 24 часа; страница показывает лишь последнюю сводку не старше суток. Если материалы с прошлого раза не
+изменились, модель не вызывается (state.brief.material). Модель шага abstract пишет по-русски сводку за последние
+24 часа: новое по каждой из четырёх компаний (модели, возможности, цены, инструменты — что это даёт и как
 попробовать) и новые приёмы работы с ИИ. Материал:
   - официальные списки изменений и новости компаний (OFFICIAL): списки изменений Claude, Gemini API,
     OpenAI API, ChatGPT, xAI API и ленты новостей — проверены с серверов GitHub 07.12.2026 (Page probe);
@@ -21,6 +23,7 @@
 from __future__ import annotations
 
 import calendar
+import hashlib
 import html as htmlmod
 import json
 import logging
@@ -35,7 +38,8 @@ from bs4 import BeautifulSoup
 
 log = logging.getLogger("digest.brief")
 
-BRIEF_HOUR_UTC = 5          # 6–7 утра в Цюрихе: сводка готова к утру
+WINDOW_HOURS = 24           # сводка — только о том, что появилось за последние сутки
+AINEWS_HOURS = 30           # выпуск AINews выходит раз в день и рассказывает о вчерашнем: берём чуть шире
 PAGE_CHARS = 4500           # сколько знаков брать с начала страницы списка изменений (там новое — первым)
 AINEWS_CHARS = 30000
 RECENT_DAYS = 6             # сколько дней помнить пункты прошлых сводок
@@ -109,7 +113,7 @@ BRIEF_TOOL = {
 }
 
 BRIEF_SYSTEM = f"""Ты — редактор русскоязычного дайджеста об ИИ и составляешь утреннюю сводку главных событий \
-за сутки для умного читателя, который не следит за отраслью каждый день и хочет за пять минут быть в курсе.
+за последние 24 часа для умного читателя, который не следит за отраслью каждый день и хочет за пять минут быть в курсе.
 Из материалов выбери до {MAX_EVENTS} самых важных событий у любых компаний и лабораторий: новые модели и их \
 результаты в тестах, крупные запуски продуктов, научные результаты, деньги и сделки, стандарты, заметные \
 цифры рынка. Google, Anthropic, OpenAI и xAI в приоритете, но важное у Meta, Mistral, NVIDIA, DeepSeek, \
@@ -123,8 +127,8 @@ Microsoft и других тоже бери.
 - «Справка»: простыми словами объясни компании, продукты и термины, которые знает не каждый (что такое \
 Mistral, токен, параметры модели, ARC-AGI, MCP и т. п.). Не объясняй одно и то же дважды в одной сводке.
 Правила:
-- Только то, что появилось за последние двое суток (смотри на даты в материалах); то, что уже было в прошлых \
-сводках (список ниже), не повторяй, если нет нового поворота.
+- Только то, что появилось за последние 24 часа (смотри на даты в материалах); более старое не бери. То, что \
+уже было в прошлых сводках (список ниже), не повторяй, если нет нового поворота.
 - Не выдумывай: только факты и цифры из материалов. Ссылки — только те, что есть в материалах.
 - Пиши своими словами, просто и живо, без канцелярита и жаргона, понятно человеку не из IT. Названия моделей, \
 продуктов и параметров — латиницей.
@@ -148,11 +152,6 @@ def _norm(url: str) -> str:
     host = p.netloc.lower()
     host = host[4:] if host.startswith("www.") else host
     return host + p.path.rstrip("/")
-
-
-def due(state: dict, now: datetime) -> bool:
-    """Пора ли писать сводку: раз в сутки, после BRIEF_HOUR_UTC."""
-    return now.hour >= BRIEF_HOUR_UTC and state.get("last_date") != now.date().isoformat()
 
 
 def official_text(get, since: datetime) -> tuple[str, set[str]]:
@@ -287,14 +286,21 @@ def _events_word(n: int) -> str:
     return f"Вот {n} {word}"
 
 
-def build_brief(llm, data, state: dict, feeds: list[dict], radar_state: dict, now: datetime, get=None) -> dict | None:
+def _when(r: dict) -> str:
+    """Время пункта прошлой сводки: at (с 19.12.2026) или начало дня d (раньше хранилась только дата)."""
+    return r.get("at") or (r.get("d", "") + "T00:00:00Z")
+
+
+def build_brief(llm, data, state: dict, feeds: list[dict], radar_state: dict, now: datetime, get=None,
+                force: bool = False) -> dict | None:
     """Пишет сводку за сутки; возвращает {title_ru, summary_ru, html, model} или None, если писать не о чем."""
     get = get or http_get
-    since = now - timedelta(hours=30)
+    since = now - timedelta(hours=WINDOW_HOURS)
     since_iso = since.isoformat(timespec="seconds").replace("+00:00", "Z")
+    state.pop("unchanged", None)
     ainews_url = next((f["url"] for f in feeds if f.get("radar") == "x-ainews"), "https://www.latent.space/feed")
     texts, allowed = [], set()
-    external = [official_text(get, now - timedelta(days=2)), ainews_text(get, ainews_url, since)]
+    external = [official_text(get, since), ainews_text(get, ainews_url, now - timedelta(hours=AINEWS_HOURS))]
     for text, links in external + [own_items_text(list(data.items.values()), {s["id"]: s for s in feeds}, since_iso),
                                    radar_text(radar_state, since_iso)]:
         if text:
@@ -303,11 +309,18 @@ def build_brief(llm, data, state: dict, feeds: list[dict], radar_state: dict, no
     if not any(text for text, _ in external):  # ни официальных страниц, ни AINews: лучше пропустить, чем выдумывать
         log.warning("Сводка: внешние материалы недоступны")
         return None
-    today = now.date().isoformat()  # пункты сегодняшней сводки не мешают её переписать (кнопка brief)
-    recent = [r for r in state.get("recent", [])
-              if (now - timedelta(days=RECENT_DAYS)).date().isoformat() <= r.get("d", "") < today]
+    # материалы не изменились с прошлого раза — переписывать незачем (модель не вызываем)
+    material = hashlib.sha256("\n\n".join(texts).encode()).hexdigest()[:16]
+    if material == state.get("material") and not force:
+        log.info("Сводка: новых материалов нет — прежняя остаётся")
+        state["unchanged"] = True
+        return None
+    # «уже было» — пункты сводок, написанных до начала окна; пункты последних суток можно и нужно оставить
+    edge = since_iso
+    week = (now - timedelta(days=RECENT_DAYS)).isoformat(timespec="seconds").replace("+00:00", "Z")
+    recent = [r for r in state.get("recent", []) if week <= _when(r) < edge]
     told = "\n".join(f"- {r['d']}: {r['t']}" for r in recent) or "—"
-    user = (f"Сегодня {now.date().isoformat()} (UTC). Сводка за последние сутки.\n\n"
+    user = (f"Сейчас {now.strftime('%Y-%m-%d %H:%M')} UTC. Сводка за последние 24 часа.\n\n"
             f"Уже было в прошлых сводках (не повторяй без нового поворота):\n{told}\n\n"
             "Материалы:\n\n" + "\n\n".join(texts))
     out = llm.structured("abstract", BRIEF_SYSTEM, BRIEF_TOOL, user, 12000)
@@ -315,6 +328,9 @@ def build_brief(llm, data, state: dict, feeds: list[dict], radar_state: dict, no
     if not html:
         return None
     reported = [x["lead"].strip() for x in (out.get("events") or [])[:MAX_EVENTS] if (x.get("lead") or "").strip()]
-    state["recent"] = recent + [{"d": now.date().isoformat(), "t": t[:120]} for t in reported]
+    at = now.isoformat(timespec="seconds").replace("+00:00", "Z")
+    # пункты прошлых версий за последние сутки заменяются пунктами новой версии
+    state["recent"] = recent + [{"at": at, "d": now.date().isoformat(), "t": t[:120]} for t in reported]
+    state["material"] = material
     return {"title_ru": out["title_ru"].strip(), "summary_ru": out["summary_ru"].strip(), "html": html,
             "model": llm.models.get("abstract", "")}

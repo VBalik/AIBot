@@ -223,6 +223,12 @@ def check_run():
                  "https://bsky.app/profile/garymarcus.bsky.social/post/g1"], b
     g = items["https://bsky.app/profile/garymarcus.bsky.social/post/g1"]
     assert g["who"] == "Gary Marcus" and g["net"] == "bluesky", g
+    # свежесть (19.12.2026): точное время поста, реакции и признак «очень цитируемый» (окно 36 ч вместо 24)
+    assert not g["published"].endswith("T00:00:00Z") and g["published"] >= build._iso(NOW - timedelta(hours=24)), g
+    sama = items["https://x.com/sama/status/106"]
+    assert sama["eng"] == 1200000 and sama["hot"] is True, sama
+    assert social.x_time("https://x.com/karpathy/status/1886192184808149383").isoformat().startswith("2025-02-02T23:17:15")
+    assert social.x_time("https://x.com/h/status/104") is None
     # короткие посты переводятся все, хотя лимит статей за прогон — один, и не тратят его
     assert all(it["full"] == "ok" for it in data.items.values()), {u: it["full"] for u, it in items.items()}
     statuses = {p["url"] if "url" in p else p["title"]: p["status"] for p in data.state["posts"].values()}
