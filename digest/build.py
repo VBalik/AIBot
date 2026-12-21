@@ -997,22 +997,25 @@ def radar_posts(feed: dict, rd: "radarmod.Radar", since: datetime) -> list[Post]
     return posts
 
 
-def social_posts(feed: dict, soc: "socialmod.Social", since: datetime) -> list[Post]:
-    """Вкладка «Мнения»: посты X (кандидаты — из сводки AINews) и Bluesky (открытый API), см. digest/social.py."""
+def social_posts(feed: dict, soc: "socialmod.Social", since: datetime, grok: dict | None = None) -> list[Post]:
+    """Вкладка «Мнения»: посты X (кандидаты — из сводки AINews и выборки Grok) и Bluesky (открытый API),
+    см. digest/social.py."""
     if feed.get("lookback_days"):
         since = max(since, _now() - timedelta(days=feed["lookback_days"]))
     posts = []
     if feed["radar"] == "x-ainews":
         soc.refresh_x(feed, since)
-        for date, tw in soc.x_candidates(feed, since):
+        for date, tw in soc.x_candidates(feed, since) + soc.grok_candidates(feed, grok, since):
             when = socialmod.x_time(tw["u"]) or date  # время самого поста (из его номера), а не выпуска сводки
             numbers = ", ".join(x for x in (f"реакций {tw['e']}" if tw.get("e") else "",
+                                            "отобран Grok по обсуждаемости в X" if tw.get("grok") else
                                             f"ссылок на него в сводке AINews: {tw['n']}") if x)
             post = Post(id=post_id(feed, tw["u"]), feed={**feed, "name": f"X, @{tw['h']}", "author": numbers},
                         title=f"Пост @{tw['h']} в X" + (f": {tw['t']}" if tw.get("t") else ""), url=tw["u"],
                         published=when, issue=date, html="",
                         meta={"handle": "@" + tw["h"], "net": "x", "eng": tw.get("e", 0),
-                              "hot": tw.get("e", 0) >= HOT_X_REACTIONS or tw.get("n", 0) >= HOT_X_CITES})
+                              "hot": tw.get("e", 0) >= HOT_X_REACTIONS or tw.get("n", 0) >= HOT_X_CITES,
+                              **({"found": "grok"} if tw.get("grok") else {})})
             post.loader = _x_loader(soc, post)
             posts.append(post)
     elif feed["radar"] == "bluesky":
@@ -1072,7 +1075,7 @@ def _x_loader(soc: "socialmod.Social", post: Post):
 def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_feed,
         extras: list[Writer] | None = None, tg: "telegram.TelegramAPI | None" = None,
         article=fetch_article, fb: "fbmod.Feedback | None" = None, autodiscover=None,
-        radar_get=None, social_get=None, brief_get=None) -> dict:
+        radar_get=None, social_get=None, brief_get=None, grok: dict | None = None) -> dict:
     data.crypto = vault.meta
     rd = radarmod.Radar(data.state.setdefault("radar", {}), get=radar_get)
     soc = socialmod.Social(data.state.setdefault("social", {}), get=social_get)
@@ -1112,7 +1115,7 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
         oldest = max(cutoff, _now() - max_age(kind_of(feed)))
         try:
             if feed.get("kind") == "social":
-                posts = social_posts(feed, soc, cutoff)
+                posts = social_posts(feed, soc, cutoff, grok)
             else:
                 posts = radar_posts(feed, rd, cutoff) if feed.get("radar") else fetch(feed)
         except Exception as exc:
@@ -1374,7 +1377,14 @@ def main() -> None:
             log.info("Значков источников обновлено: %d", got)
     except Exception as exc:  # noqa: BLE001 — без значков страница покажет плитки с буквами
         log.warning("Значки источников не обновились: %s", exc)
-    stats = run(cfg, data, writer, vault, extras=extras, tg=tg, fb=fb)
+    grok = None
+    try:  # выборка постов X, которую пишет Grok на Mac Валерия (grok/picks.json в закрытом репозитории оценок)
+        grok = fbmod.load_file(cfg.feedback_token, "grok/picks.json", cfg.feedback_repo)
+        if grok:
+            log.info("Выборка Grok от %s: постов %d", grok.get("at"), len(grok.get("posts") or []))
+    except Exception as exc:  # noqa: BLE001 — без выборки «Мнения» работают как раньше
+        log.warning("Выборка Grok не загрузилась: %s", exc)
+    stats = run(cfg, data, writer, vault, extras=extras, tg=tg, fb=fb, grok=grok)
     for msg in data.state["last_run"]["errors"][:5]:
         print(f"::warning::{msg}")  # видно прямо на странице прогона в GitHub Actions
     log.info("Готово: новых %(new)d, на страницу %(shown)d, переведено %(translated)d, "

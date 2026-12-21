@@ -98,6 +98,20 @@ def load(token: str, repo: str = DEFAULT_REPO, http: httpx.Client | None = None)
     return fb
 
 
+def load_file(token: str, path: str, repo: str = DEFAULT_REPO, http: httpx.Client | None = None) -> dict | None:
+    """Один JSON-файл из закрытого репозитория (например, grok/picks.json); нет токена или файла — None."""
+    if not token:
+        return None
+    http = http or httpx.Client(timeout=30)
+    r = http.get(f"https://api.github.com/repos/{repo}/contents/{path}",
+                 headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                          "X-GitHub-Api-Version": "2022-11-28"})
+    if r.status_code == 404:
+        return None
+    r.raise_for_status()
+    return json.loads(base64.b64decode(r.json()["content"]).decode("utf-8"))
+
+
 def source_stats(fb: Feedback, posts_state: dict, items: dict, days: int = 56,
                  now: datetime | None = None) -> dict[str, dict]:
     """Сводка по источникам за последние недели: сколько показано, открыто, дочитано, 👍 и 👎, и итоговый балл.

@@ -41,6 +41,7 @@ MAX_PER_ISSUE_CANDIDATES = 40   # кандидатов из выпуска; да
 AUTO_CHECK_HOURS = 20           # Bluesky: новых авторов ищем не чаще раза в сутки
 AUTO_KEEP_DAYS = 30             # авто-автор без заметных постов за 30 дней выбывает
 CITE_DAYS = 14                  # окно, в котором считаются цитирования и упоминания
+GROK_MAX = 20                   # постов из одной выборки Grok
 STATUS_RE = re.compile(r"https?://(?:www\.)?(?:x|twitter)\.com/(\w{1,15})/status/(\d+)")
 ENGAGEMENT_RE = re.compile(r"[—–-]\s*([\d.,]+)\s*([KkMm]?)\s*$")
 
@@ -251,6 +252,35 @@ class Social:
             for tw in issue["tw"]:
                 if allowed is None or tw["h"].lower() in allowed:
                     out.append((date, tw))
+        return out
+
+    # --- X через Grok (выборка с Mac Валерия, 21.12.2026) ----------------------
+    def grok_candidates(self, feed: dict, picks: dict | None, since: datetime) -> list[tuple[datetime, dict]]:
+        """Посты из выборки Grok (файл grok/picks.json в закрытом репозитории оценок; его раз в 4 часа пишет
+        Grok Build на Mac Валерия): {at, posts: [{url, handle, name, likes, replies, reposts, quotes, why}]}.
+        Grok сам отбирает самые обсуждаемые посты авторитетных людей; здесь — проверка ссылок, без аккаунтов
+        компаний и без постов, которые уже пришли из сводки AINews. Текст поста сервер потом берёт у самого X
+        (oEmbed), так что выдуманная ссылка отсеется как пост без текста."""
+        if not picks or not isinstance(picks.get("posts"), list):
+            return []
+        try:
+            at = datetime.fromisoformat(str(picks.get("at", "")).replace("Z", "+00:00")).astimezone(timezone.utc)
+        except ValueError:
+            return []
+        if at < since:
+            return []
+        orgs = {h.lower() for h in feed.get("orgs", [])}
+        ainews = {tw["u"].rsplit("/", 1)[-1] for issue in self.state["x"].values() for tw in issue["tw"]}
+        out, seen = [], set()
+        for p in picks["posts"][:GROK_MAX]:
+            m = STATUS_RE.match(str(p.get("url", "")))
+            if not m or m.group(1).lower() in orgs or m.group(2) in ainews or m.group(2) in seen:
+                continue
+            seen.add(m.group(2))
+            num = lambda k: int(p.get(k) or 0) if str(p.get(k) or 0).isdigit() else 0  # noqa: E731
+            e = num("likes") + 2 * num("reposts") + 3 * num("quotes") + 2 * num("replies")
+            out.append((at, {"u": f"https://x.com/{m.group(1)}/status/{m.group(2)}", "h": m.group(1), "e": e,
+                             "t": str(p.get("why") or "")[:120], "grok": True}))
         return out
 
     # --- Bluesky -------------------------------------------------------------
