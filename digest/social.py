@@ -256,7 +256,7 @@ class Social:
 
     # --- X через Grok (выборка с Mac Валерия, 21.12.2026) ----------------------
     def grok_candidates(self, feed: dict, picks: dict | None, since: datetime) -> list[tuple[datetime, dict]]:
-        """Посты из выборки Grok (файл grok/picks.json в закрытом репозитории оценок; его раз в 4 часа пишет
+        """Посты из выборки Grok (picks.json в ветке grok репозитория AIBot; его раз в 4 часа пишет
         Grok Build на Mac Валерия): {at, posts: [{url, handle, name, likes, replies, reposts, quotes, why}]}.
         Grok сам отбирает самые обсуждаемые посты авторитетных людей; здесь — проверка ссылок, без аккаунтов
         компаний и без постов, которые уже пришли из сводки AINews. Текст поста сервер потом берёт у самого X
@@ -412,6 +412,16 @@ def _bsky_cited(item: dict) -> str | None:
     if "recordWithMedia" in embed.get("$type", ""):
         rec = rec.get("record") or {}
     return (rec.get("author") or {}).get("handle")
+
+
+def load_picks(url: str, get=None) -> dict | None:
+    """Выборка Grok (picks.json); нет файла — None."""
+    try:
+        return json.loads((get or http_get)(url))
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 404:
+            return None
+        raise
 
 
 def x_time(url: str) -> datetime | None:

@@ -392,20 +392,17 @@ def check_grok():
     assert soc.grok_candidates({"orgs": []}, old, NOW - timedelta(days=3)) == []
     assert soc.grok_candidates({"orgs": []}, None, NOW) == [] and soc.grok_candidates({}, {"at": "x"}, NOW) == []
 
-    # файл выборки читается из закрытого репозитория оценок; нет файла или токена — None
-    import base64
+    # файл выборки — из ветки grok; нет файла — None
     import httpx
-    import feedback
+    url = "https://raw.githubusercontent.com/VBalik/AIBot/grok/picks.json"
 
-    def handler(req):
-        assert req.headers["Authorization"] == "Bearer t"
-        if req.url.path.endswith("/contents/grok/picks.json"):
-            return httpx.Response(200, json={"content": base64.b64encode(json.dumps(picks).encode()).decode()})
-        return httpx.Response(404)
-    http = httpx.Client(transport=httpx.MockTransport(handler))
-    assert feedback.load_file("t", "grok/picks.json", http=http) == picks
-    assert feedback.load_file("t", "grok/none.json", http=http) is None
-    assert feedback.load_file("", "grok/picks.json", http=http) is None
+    def get(u):
+        if u == url:
+            return json.dumps(picks)
+        raise httpx.HTTPStatusError("404", request=httpx.Request("GET", u), response=httpx.Response(404))
+    assert social.load_picks(url, get) == picks
+    assert social.load_picks(url + ".none", get) is None
+    assert build.GROK_PICKS_URL == url
 
 
 def check_review_kinds():

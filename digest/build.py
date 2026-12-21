@@ -103,6 +103,8 @@ ANALYSIS_HINT = ("Раздел «Аналитика»: 8+ — только ре�
                  "Добротный, но рядовой пост — не выше 7.")
 # «Мнения»: очень цитируемый или резонансный пост (показывается до hot_hours)
 HOT_X_REACTIONS = 5000      # реакций в «Top tweets» AINews
+# выборка Grok: ветка grok, файл picks.json (только ссылки, ники и числа — ветка публичная, как и data)
+GROK_PICKS_URL = "https://raw.githubusercontent.com/VBalik/AIBot/grok/picks.json"
 HOT_X_CITES = 3             # или сводка AINews сослалась на пост столько раз
 # «Мнения»: один человек не должен занимать раздел (21.12.2026 у Моллика было 18 постов из 45 за неделю).
 # От автора — не чаще одного показанного поста за AUTHOR_GAP_HOURS, не больше AUTHOR_WEEK_MAX за 7 дней,
@@ -1378,8 +1380,8 @@ def main() -> None:
     except Exception as exc:  # noqa: BLE001 — без значков страница покажет плитки с буквами
         log.warning("Значки источников не обновились: %s", exc)
     grok = None
-    try:  # выборка постов X, которую пишет Grok на Mac Валерия (grok/picks.json в закрытом репозитории оценок)
-        grok = fbmod.load_file(cfg.feedback_token, "grok/picks.json", cfg.feedback_repo)
+    try:  # выборка постов X, которую пишет Grok на Mac Валерия (picks.json в ветке grok этого репозитория)
+        grok = socialmod.load_picks(GROK_PICKS_URL)
         if grok:
             log.info("Выборка Grok от %s: постов %d", grok.get("at"), len(grok.get("posts") or []))
     except Exception as exc:  # noqa: BLE001 — без выборки «Мнения» работают как раньше
