@@ -226,8 +226,42 @@ SOCIAL_SCORE_HINT = (
     "(исследователи, основатели и руководители лабораторий, известные аналитики и критики). Ставь 7–10 содержательным "
     "мнениям, прогнозам, спорным тезисам, важным наблюдениям и инсайдам о будущем ИИ и его последствиях; "
     "6 — заметным анонсам компаний и моделей, которые активно обсуждают; 1–5 — рекламе, шуткам без мысли, "
-    "мелким техническим подробностям, ссылкам без своего мнения. Короткий пост — не недостаток."
+    "мелким техническим подробностям, ссылкам без своего мнения. Короткий пост — не недостаток. "
+    "Важен автор: 7 и выше — только если он сам авторитет в ИИ (известный исследователь, основатель или руководитель "
+    "лаборатории, признанный инженер, аналитик, журналист или критик, который пишет об ИИ годами). Аккаунт компании "
+    "или продукта, политик (кроме высказываний, которые прямо меняют политику в области ИИ), агрегатор новостей, "
+    "инфлюенсер без своей экспертизы, случайный автор вирусного поста — не выше 6, даже если пост широко обсуждают."
 )
+
+# X: кого считать авторитетом (ники без @, регистр не важен). Плюс к ним сервер сам добавляет тех, на чьи посты
+# сводка AINews ссылалась не меньше чем в min_issues выпусках за 14 дней (social.Social.x_authorities).
+X_AUTHORITIES = [
+    # исследователи и инженеры
+    "karpathy", "ylecun", "geoffreyhinton", "JeffDean", "fchollet", "AndrewYNg", "drfeifei", "DrJimFan", "_jasonwei",
+    "polynoamial", "hardmaru", "rasbt", "jeremyphoward", "lilianweng", "johnschulman2", "ilyasut", "NoamShazeer",
+    "ch402", "NeelNanda5", "janleike", "AmandaAskell", "sleepinyourhat", "ShaneLegg", "percyliang", "chrmanning",
+    "tri_dao", "srush_nlp", "yoavgo", "giffmana", "sebastienbubeck", "DanHendrycks", "NotTomBrown", "_aidan_clark_",
+    "thsottiaux", "bcherny", "eliebakouch", "natolambert", "simonw", "swyx", "Thom_Wolf", "ClementDelangue",
+    "JeanRemiKing", "MarkChen90", "woj_zaremba", "gdb", "aidan_mclau", "tszzl", "nearcyan", "teortaxesTex",
+    "kipperrii", "jxmnop", "ESYudkowsky", "Miles_Brundage", "hlntnr", "jackclarkSF", "ajeya_cotra",
+    "peterwildeford", "deanwball", "TheZvi", "emollick", "random_walker", "sayashk", "GaryMarcus", "tegmark",
+    "erikbryn", "tylercowen", "benedictevans", "dwarkesh_sp", "kevinroose", "CaseyNewton", "timnitGebru",
+    "emilymbender", "mmitchell_ai", "rodneyabrooks", "stevesi", "nathanbenaich", "eladgil", "pmarca", "paulg",
+    "natfriedman", "danielgross", "vkhosla", "reidhoffman", "DavidSacks",
+    # руководители лабораторий и компаний — как люди, а не аккаунты компаний
+    "sama", "DarioAmodei", "demishassabis", "mustafasuleyman", "alexandr_wang", "arthurmensch", "sundarpichai",
+    "satyanadella", "elonmusk", "finkd", "OfficialLoganK", "kevinweil", "mikeyk", "alexalbert__", "jaredkaplan",
+    "_philschmid",
+]
+# аккаунты компаний, продуктов и рейтингов: их анонсы — в «Новостях» и «Сводке», не в «Мнениях»
+X_ORGS = [
+    "OpenAI", "OpenAIDevs", "ChatGPTapp", "ChatGPT", "AnthropicAI", "claudeai", "ClaudeDevs", "GoogleDeepMind",
+    "GoogleAI", "GoogleResearch", "GeminiApp", "NewsFromGoogle", "Google", "AIatMeta", "MetaAI", "xai", "grok",
+    "huggingface", "MistralAI", "deepseek_ai", "Alibaba_Qwen", "Kling_ai", "NanoBanana", "cohere", "ideogram_ai",
+    "ArtificialAnlys", "arena", "lmarena_ai", "ValsAI", "perplexity_ai", "cursor_ai", "nvidia", "NVIDIAAI",
+    "Microsoft", "MSFTResearch", "physical_int", "ZhihuFrontier", "Kalshi", "build", "LuminaBench", "axiommathai",
+    "WeightSpaceLabs", "rowancheung", "kimmonismus", "_akhaliq", "omarsar0", "wallstengine", "ns123abc",
+]
 SOCIAL = [
     {
         "id": "xposts",
@@ -239,6 +273,9 @@ SOCIAL = [
         "min_score": 7,            # анонсы компаний (6) — нет: раздел для мнений и прогнозов
         "max_per_issue": 10,       # из одной сводки AINews модель оценивает не больше десяти постов
         "lookback_days": 3,
+        "authorities": X_AUTHORITIES,  # только посты авторитетных людей (21.12.2026)
+        "orgs": X_ORGS,
+        "min_issues": 4,           # кого AINews цитировала в 4+ выпусках за 14 дней — тоже авторитет
         "score_hint": SOCIAL_SCORE_HINT,
         "symbol": "X",
         "name": "X",
@@ -264,15 +301,30 @@ SOCIAL = [
         "name": "Bluesky",
         "author": "исследователи и авторы, ушедшие из X",
         "about": "Посты об ИИ исследователей и известных авторов в Bluesky: туда ушли многие учёные",
-        # проверены 07.12.2026 через app.bsky.actor.searchActors (Page probe)
+        # начальный список; проверен 21.12.2026 через public.api.bsky.app (getProfile, посты за 21 день).
+        # Многие учёные и почти все руководители лабораторий из Bluesky ушли обратно в X (Karpathy, LeCun,
+        # Jack Clark — ни одного поста за год), они остаются в списке X_AUTHORITIES. Остальных сервер находит
+        # сам: кого люди из списка репостят и цитируют (social.Social.bsky_discover).
         "accounts": [
-            "karpathy.bsky.social", "yann-lecun.bsky.social", "yoshuabengio.bsky.social", "jeffdean.bsky.social",
-            "emollick.bsky.social", "simonwillison.net", "garymarcus.bsky.social", "melaniemitchell.bsky.social",
-            "natolambert.bsky.social", "howard.fm", "randomwalker.bsky.social", "jackclarksf.bsky.social",
-            "timnitgebru.blacksky.app", "emilymbender.bsky.social", "mmitchell.bsky.social", "thomwolf.bsky.social",
-            "sarahooker.bsky.social", "erikbryn.bsky.social", "caseynewton.bsky.social", "kyunghyuncho.bsky.social",
-            "milesbrundage.bsky.social", "hlntnr.bsky.social", "swyx.io", "hf.co", "anthropic.com",
+            # пишут постоянно
+            "emollick.bsky.social", "simonwillison.net", "natolambert.bsky.social", "timnitgebru.blacksky.app",
+            "emilymbender.bsky.social", "caseynewton.bsky.social", "edzitron.com", "meredithmeredith.bsky.social",
+            "timkellogg.me", "tedunderwood.com", "bcmerchant.bsky.social", "abeba.blacksky.app",
+            "erictopol.bsky.social", "rodneyabrooks.bsky.social", "eugenevinitsky.bsky.social", "beenwrekt.bsky.social",
+            "anildash.com", "rachelcoldicutt.bsky.social", "cfiesler.bsky.social", "lilianedwards.bsky.social",
+            "markriedl.bsky.social", "ali-alkhatib.com", "cwarzel.bsky.social", "gergely.pragmaticengineer.com",
+            "booch.com", "littmath.bsky.social", "thezvi.bsky.social", "j2bryson.bsky.social",
+            "melaniemitchell.bsky.social", "zey.bsky.social",
+            # пишут редко, но авторитетны
+            "yoshuabengio.bsky.social", "jeffdean.bsky.social", "garymarcus.bsky.social", "randomwalker.bsky.social",
+            "sayash.bsky.social", "mmitchell.bsky.social", "erikbryn.bsky.social", "howard.fm", "kyunghyuncho.bsky.social",
+            "milesbrundage.bsky.social", "hlntnr.bsky.social", "swyx.io", "thomwolf.bsky.social", "karenhao.bsky.social",
+            "kevinroose.com", "willknight.bsky.social", "rasbt.bsky.social", "teorth.bsky.social", "colah.bsky.social",
+            "dacemoglumit.bsky.social", "katecrawford.bsky.social", "srushnlp.bsky.social", "mpshanahan.bsky.social",
         ],
+        "discover_min_cites": 2,       # нового автора репостят или цитируют двое из списка за 14 дней
+        "discover_min_followers": 5000,
+        "discover_max": 40,            # авто-авторов не больше 40
         "url": "https://public.api.bsky.app",
         "site": "https://bsky.app",
     },
