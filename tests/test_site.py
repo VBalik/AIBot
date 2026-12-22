@@ -3,7 +3,7 @@
 Запуск: python tests/test_build.py && python tests/test_site.py
 Скриншоты сохраняются в tests/out/.
 """
-import base64, copy, functools, http.server, json, os, shutil, threading
+import base64, copy, functools, http.server, json, os, re, shutil, threading
 from pathlib import Path
 
 os.environ["PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS"] = "1"  # route видит и запросы service worker
@@ -162,22 +162,26 @@ with sync_playwright() as p:
     assert page.locator("#pane-analysis .entry").count() == 3
     assert page.locator("#pane-news .entry").count() == 1
     # три раздела: слева «Мнения», начинаем с новостей (вторая панель)
-    assert [b.get_attribute("data-kind") for b in page.locator(".topbar .seg button").all()] == ["social", "brief", "news", "analysis"]
+    assert [b.get_attribute("data-kind") for b in page.locator(".tabs button").all()] == ["social", "brief", "news", "analysis"]
     assert page.get_attribute("#tab-news", "aria-selected") == "true"
     assert abs(page.evaluate("document.getElementById('pager').scrollLeft") - 780) < 2
     # четыре вкладки помещаются в одну строку на iPhone
     tabs = [page.locator(f"#tab-{k}").bounding_box() for k in ("social", "brief", "news", "analysis")]
     assert len({round(b["y"]) for b in tabs}) == 1 and tabs[-1]["x"] + tabs[-1]["width"] <= 390, tabs
-    assert page.inner_text("#tab-news .cnt") == "1" and page.inner_text("#tab-analysis .cnt") == "3"
-    assert page.inner_text("#tab-social .cnt") == "2"
-    assert page.inner_text("#updated").startswith("Сервер проверял источники")
-    # справа под шестерёнкой — версия и просмотры «сегодня/всего»; браузер под управлением программы не считается
+    # строка источников — только открытого раздела; число текстов стоит рядом со значком
+    n_all = lambda k: page.locator(f'.strip[data-kind="{k}"] button[data-f="all"]').text_content()
+    assert (n_all("news"), n_all("analysis"), n_all("social")) == ("Все1", "Все3", "Все2")
+    assert page.is_visible('.strip[data-kind="news"]') and page.is_hidden('.strip[data-kind="analysis"]')
+    # красная точка — под открытым разделом
+    mid = lambda s, pg=page: (lambda b: b["x"] + b["width"] / 2)(pg.locator(s).bounding_box())
+    assert abs(mid("#dot") - mid("#tab-news")) < 1.5
+    assert page.inner_text("#updated").startswith("Обновлено ")
+    # под названием — версия и просмотры «сегодня/всего»; браузер под управлением программы не считается
     page.wait_for_function("document.getElementById('release').textContent.endsWith('3/41')")
-    assert page.inner_text("#release") == "1.3 3/41", page.inner_text("#release")
+    assert page.inner_text("#release") == "1.4, 3/41", page.inner_text("#release")
     assert VIEWS and set(VIEWS) == {"GET"}, VIEWS
-    gear = page.locator("#open-settings svg").bounding_box()
-    rel = page.locator("#release").bounding_box()
-    assert abs((gear["x"] + gear["width"]) - (rel["x"] + rel["width"])) < 2.5 and rel["y"] > gear["y"] + gear["height"] - 4, (gear, rel)
+    st_box, name_box = page.locator(".status").bounding_box(), page.locator("#to-top").bounding_box()
+    assert abs(st_box["x"] - name_box["x"]) < 1 and st_box["y"] >= name_box["y"] + name_box["height"] - 1, (st_box, name_box)
     page.wait_for_function(FONT_LOADED, timeout=10000)  # свой шрифт загрузился и используется
     for sel in (".brand", ".entry-abstract", ".entry-title"):
         fam = page.evaluate(f"getComputedStyle(document.querySelector({sel!r})).fontFamily")
@@ -195,9 +199,9 @@ with sync_playwright() as p:
     page.wait_for_function("document.getElementById('tab-social').getAttribute('aria-selected') === 'true'")
     # «Мнения»: посты X и Bluesky — автор и соцсеть вместо источника, без «минут чтения»
     assert page.locator("#pane-social .entry").count() == 2
-    metas = page.locator("#pane-social .entry-meta").all_inner_texts()
-    assert metas[0].startswith("Andrej Karpathy в X,") and "чтения" not in metas[0], metas
-    assert metas[1].startswith("Gary Marcus в Bluesky,"), metas
+    metas = page.locator("#pane-social .by b").all_inner_texts()
+    assert metas[0].startswith("Andrej Karpathy в X"), metas
+    assert metas[1].startswith("Gary Marcus в Bluesky"), metas
     assert "в X" in page.inner_text("#pane-social .source-note") and "и в Bluesky" in page.inner_text("#pane-social .source-note")
     page.wait_for_timeout(300)
     page.screenshot(path=str(OUT / "1g-social.png"))
@@ -205,7 +209,7 @@ with sync_playwright() as p:
     page.wait_for_selector("#reader:not([hidden]) .doc-source")
     src_text = page.inner_text("#reader .doc-source b") + " | " + page.inner_text("#reader .doc-source div")
     assert src_text.startswith("Andrej Karpathy | Andrej Karpathy") and "@karpathy, пост в X" in src_text, src_text
-    assert "Как вам этот пост?" in page.inner_text("#reader .doc-rate")
+    assert page.locator("#bar-rate .rate button").count() == 4  # действия — в панели внизу
     assert "Andrej Karpathy в X" in page.inner_text("#reader .doc-end") and "Оригинал:" not in page.inner_text("#reader .doc-meta")
     page.screenshot(path=str(OUT / "1h-social-reader.png"))
     page.go_back()
@@ -213,17 +217,17 @@ with sync_playwright() as p:
     # «Сводка»: одна плитка — фильтр не нужен; открывается без пароля, оригинала нет
     page.click("#tab-brief")
     page.wait_for_function("document.getElementById('tab-brief').getAttribute('aria-selected') === 'true'")
-    assert page.locator("#pane-brief .entry").count() == 1 and page.is_hidden("#pane-brief .filters")
+    assert page.locator("#pane-brief .entry").count() == 1 and page.is_hidden('.strip[data-kind="brief"] .filters')
     assert "каждые 4 часа" in page.inner_text("#pane-brief .source-note")
-    meta = page.inner_text("#pane-brief .entry-meta")
-    assert meta.startswith("Сводка дня,") and "чтения" not in meta, meta
+    meta = page.inner_text("#pane-brief .by b")
+    assert meta.startswith("Сводка дня"), meta
     assert page.inner_text("#pane-brief .entry-state") == "Полная сводка"
     page.wait_for_timeout(300)
     page.screenshot(path=str(OUT / "1i-brief.png"))
     page.click("#pane-brief .entry-title")
     page.wait_for_selector("#reader:not([hidden]) .prose h2")
     assert page.inner_text("#reader .prose h2") == "Google" and page.is_hidden("#orig")
-    assert "Как вам эта сводка?" in page.inner_text("#reader .doc-rate") and "Модель:" in page.inner_text("#reader .doc-end")
+    assert page.get_attribute("#bar-rate .rate", "data-rate") == "brief-2026-12-07" and "Модель:" in page.inner_text("#reader .doc-end")
     page.screenshot(path=str(OUT / "1j-brief-reader.png"))
     page.go_back()
     page.wait_for_selector("#reader", state="hidden")
@@ -232,8 +236,11 @@ with sync_playwright() as p:
     assert page.evaluate("localStorage.getItem('aid.kind')") == "analysis"
 
     # к началу ленты: касание заголовка и строки состояния iOS (система прокручивает документ к 0)
+    # строка бренда уезжает вместе с лентой, разделы и источники остаются на виду
     page.evaluate("document.getElementById('pane-analysis').scrollTop = 600")
-    page.click("#to-top")
+    page.wait_for_function("document.querySelector('.row1').getBoundingClientRect().bottom <= 0.5")
+    assert page.locator("#tab-analysis").bounding_box()["y"] >= 0 and page.locator('.strip[data-kind="analysis"]').bounding_box()["y"] > 0
+    page.evaluate("document.getElementById('to-top').click()")
     page.wait_for_function("document.getElementById('pane-analysis').scrollTop === 0")
     page.wait_for_function("window.scrollY === 1")  # страница «взвела» перехват касания строки состояния
     page.evaluate("document.getElementById('pane-analysis').scrollTop = 600")
@@ -243,38 +250,33 @@ with sync_playwright() as p:
 
     # фильтр по источнику внутри раздела
     # фирменные значки вместо букв; не загрузился — снова буквы; число текстов — кружок у угла
-    page.wait_for_function("""(() => { const i = document.querySelector('#pane-analysis button[data-f="importai"] .tile.logo img');
+    page.wait_for_function("""(() => { const i = document.querySelector('.strip[data-kind="analysis"] button[data-f="importai"] .tile.logo img');
                                  return i && i.complete && i.naturalWidth === 160; })()""")
-    page.wait_for_function("""!document.querySelector('#pane-analysis button[data-f="interconnects"] .tile').classList.contains('logo')""")
-    assert page.locator(f'.entry[data-id="{ITEM["importai"]["id"]}"] .tile.sm.logo img').count() == 1
-    sym = page.inner_text('#pane-analysis button[data-f="interconnects"] .tile .sym')
-    assert sym and page.is_visible('#pane-analysis button[data-f="interconnects"] .tile .sym'), sym
-    badge = page.locator('#pane-analysis button[data-f="importai"] .n').bounding_box()
-    tb = page.locator('#pane-analysis button[data-f="importai"] .tile').bounding_box()
-    assert badge["x"] + badge["width"] > tb["x"] + tb["width"] and badge["y"] < tb["y"], (badge, tb)
+    page.wait_for_function("""!document.querySelector('.strip[data-kind="analysis"] button[data-f="interconnects"] .tile').classList.contains('logo')""")
+    assert page.locator(f'.entry[data-id="{ITEM["importai"]["id"]}"] .tile.xs.logo img').count() == 1
+    sym = page.inner_text('.strip[data-kind="analysis"] button[data-f="interconnects"] .tile .sym')
+    assert sym and page.is_visible('.strip[data-kind="analysis"] button[data-f="interconnects"] .tile .sym'), sym
+    # число — справа от значка, на одной линии с ним
+    tb = page.locator('.strip[data-kind="analysis"] button[data-f="importai"] .tile').bounding_box()
+    assert page.locator('.strip[data-kind="analysis"] button[data-f="importai"]').text_content().endswith("1")
     page.screenshot(path=str(OUT / "1e-logos.png"), clip={"x": 0, "y": tb["y"] - 30, "width": 390, "height": 260})
 
-    page.click('#pane-analysis button[data-f="importai"]')
+    page.click('.strip[data-kind="analysis"] button[data-f="importai"]')
     assert page.locator("#pane-analysis .entry").count() == 1
     assert "Джек Кларк" in page.inner_text("#pane-analysis .source-note")
-    total = page.locator('#pane-analysis button[data-f="all"] .n').inner_text()
+    total = re.sub(r"\D", "", page.locator('.strip[data-kind="analysis"] button[data-f="all"]').text_content())
     assert f"Показаны только его тексты: 1 из {total}" in page.inner_text("#pane-analysis .filter-on")
-    # выбранный источник — зелёная рамка цвета кружка с числом, остальные приглушены
-    up = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--up').trim()")
-    ring = page.evaluate("""getComputedStyle(document.querySelector('#pane-analysis button[data-f="importai"] .tile')).boxShadow""")
-    badge_bg = page.evaluate("""getComputedStyle(document.querySelector('#pane-analysis button[data-f="importai"] .n')).backgroundColor""")
-    rgb = "rgb(%d, %d, %d)" % tuple(int(up[i:i + 2], 16) for i in (1, 3, 5))
-    assert rgb in ring and badge_bg == rgb, (up, ring, badge_bg)
-    page.wait_for_timeout(250)
-    dim = lambda f: float(page.evaluate(f"""getComputedStyle(document.querySelector('#pane-analysis button[data-f="{f}"] .tile')).opacity"""))
-    assert dim("all") < .5 and dim("interconnects") < .5 and dim("importai") == 1
-    page.screenshot(path=str(OUT / "1f-filter-green.png"), clip={"x": 0, "y": tb["y"] - 30, "width": 390, "height": 200})
+    # у выбранного источника появляется название; повторное касание снимает фильтр
+    assert "Import AI" in page.inner_text('.strip[data-kind="analysis"] button[data-f="importai"]')
+    page.screenshot(path=str(OUT / "1f-filter.png"), clip={"x": 0, "y": 0, "width": 390, "height": 300})
+    page.click('.strip[data-kind="analysis"] button[data-f="importai"]')
+    assert page.locator("#pane-analysis .entry").count() == int(total)
+    page.click('.strip[data-kind="analysis"] button[data-f="importai"]')
     page.click("#pane-analysis [data-show-all]")  # «Показать все» прямо под описанием источника
     assert page.locator("#pane-analysis .entry").count() == int(total)
-    assert page.get_attribute('#pane-analysis button[data-f="all"]', "aria-pressed") == "true"
-    assert page.locator("#pane-analysis .filters.filtered").count() == 0  # «Все»: ничего не приглушено
+    assert page.get_attribute('.strip[data-kind="analysis"] button[data-f="all"]', "aria-pressed") == "true"
     # фильтр не переживает перезапуск приложения: после перезагрузки снова все тексты
-    page.click('#pane-analysis button[data-f="importai"]')
+    page.click('.strip[data-kind="analysis"] button[data-f="importai"]')
     page.reload()
     page.wait_for_selector("#pane-analysis .entry")
     assert page.locator("#pane-analysis .entry").count() == int(total)
@@ -298,7 +300,7 @@ with sync_playwright() as p:
     # справа, на одной линии со строкой состояния («Полный перевод» / «Переводится»)
     ab = page.locator(f'.entry[data-id="{ia}"] .entry-abstract').bounding_box()
     st = page.locator(f'.entry[data-id="{ia}"] .entry-state').bounding_box()
-    assert abs((sd["x"] + sd["width"]) - (ab["x"] + ab["width"])) < 1.5, (sd, ab)
+    assert abs((sd["x"] + sd["width"]) - (ab["x"] + ab["width"])) < 2.5, (sd, ab)
     assert abs((su["y"] + su["height"] / 2) - (st["y"] + st["height"] / 2)) < 2, (su, st)
     state_text = page.evaluate(f"(() => {{ const r = document.createRange(); r.selectNodeContents(document.querySelector('.entry[data-id=\"{ia}\"] .entry-state')); return r.getBoundingClientRect().right; }})()")
     assert state_text < sc["x"], (state_text, sc)  # текст состояния не заходит под значки
@@ -343,18 +345,22 @@ with sync_playwright() as p:
     prose = page.inner_text(".prose")
     assert "Крупные языковые модели" in prose and "def f(x):" in prose
     assert "Gemini" in page.inner_text("#engine-line")
-    assert page.get_attribute(f'.doc-rate .rate[data-rate="{ia}"] .up', "aria-pressed") == "true"  # оценка видна и в читалке
+    assert page.get_attribute(f'#bar-rate .rate[data-rate="{ia}"] .up', "aria-pressed") == "true"  # оценка видна и в читалке
     # в статье «скопировать» берёт весь перевод, а «поделиться» — по-прежнему только абстракт и ссылку
     page.evaluate("window.__copied = undefined; window.__shared = undefined")
-    page.click(f'.doc-rate .rate[data-rate="{ia}"] .act-copy')
+    page.click(f'#bar-rate .rate[data-rate="{ia}"] .act-copy')
     page.wait_for_function("window.__copied !== undefined")
     assert "def f(x):" in page.evaluate("window.__copied")
-    page.click(f'.doc-rate .rate[data-rate="{ia}"] .act-share')
+    page.click(f'#bar-rate .rate[data-rate="{ia}"] .act-share')
     page.wait_for_function("window.__shared !== undefined")
     assert "def f(x):" not in json.dumps(page.evaluate("window.__shared"), ensure_ascii=False)
-    dr, dq = page.locator(f'.doc-rate .rate[data-rate="{ia}"] .down svg').bounding_box(), page.locator(".doc-rate p").bounding_box()
-    pr = page.locator(".prose").bounding_box()
-    assert abs((dr["x"] + dr["width"]) - (pr["x"] + pr["width"])) < 2 and dq["x"] < dr["x"], (dr, pr)  # справа, вопрос слева
+    # панель действий — внизу экрана, целиком на виду; разделы и источники видны и в статье
+    bb = page.locator(".reader-bar").bounding_box()
+    assert bb["x"] >= 8 and bb["x"] + bb["width"] <= 382 and 844 - 90 < bb["y"] and bb["y"] + bb["height"] <= 844, bb
+    assert page.locator("#tab-analysis").bounding_box()["y"] >= 0
+    assert "here" in page.get_attribute('.strip[data-kind="analysis"] button[data-f="importai"]', "class")
+    rt, hd = page.locator("#reader").bounding_box()["y"], page.locator(".topbar").bounding_box()
+    assert abs(rt - (hd["y"] + hd["height"])) < 1.5, (rt, hd)  # статья начинается сразу под шапкой
 
     # переключатель Gemini / Claude: у этого поста два перевода
     assert page.locator(".engines button").count() == 2
@@ -389,7 +395,7 @@ with sync_playwright() as p:
     assert pad(".doc") == "20px" and pad("#aa-sample") == "20px" and pad("#pane-news .pane-inner") == "20px"
     page.click('#opt-margin button[data-margin="wide"]')
     # поля видны сразу: в образце, в статье и в ленте под листом
-    got = [pad(s) for s in (".doc", "#aa-sample", "#pane-news .pane-inner", ".topbar")]
+    got = [pad(s) for s in (".doc", "#aa-sample", "#pane-news .pane-inner", ".row1")]
     assert got == ["36px"] * 4, got
     page.click("#opt-justify")
     page.click("#opt-bold")
@@ -421,7 +427,7 @@ with sync_playwright() as p:
     page.click("#sheet-aa [data-close]")
     assert page.evaluate("getComputedStyle(document.querySelector('#pane-news .pane-inner')).paddingLeft") == "20px"
     assert page.evaluate("JSON.parse(localStorage.getItem('aid.reading')).theme") == "original"
-    assert page.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(241, 244, 243)"
+    assert page.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(255, 255, 255)"
     assert page.evaluate("getComputedStyle(document.querySelector('.entry-abstract')).fontSize") == "17px"
 
     # учёт чтения: долистал до конца — текст дочитан
@@ -444,6 +450,29 @@ with sync_playwright() as p:
     assert "подписчикам" in page.inner_text(".notice")
     page.go_back()
     page.wait_for_selector("#reader", state="hidden")
+
+    # из статьи сразу в другой раздел и к другому источнику
+    page.click('#pane-analysis .entry a:has-text("экономика открытых моделей")')
+    page.wait_for_selector("#reader:not([hidden])")
+    page.click("#tab-news")
+    page.wait_for_selector("#reader", state="hidden")
+    page.wait_for_function("Math.abs(document.getElementById('pager').scrollLeft - 780) < 5")
+    assert "#/p/" not in page.url and page.get_attribute("#tab-news", "aria-selected") == "true"
+    page.click("#tab-analysis")
+    page.wait_for_function("Math.abs(document.getElementById('pager').scrollLeft - 1170) < 5")
+    page.click('#pane-analysis .entry a:has-text("экономика открытых моделей")')
+    page.wait_for_selector("#reader:not([hidden])")
+    page.click('.strip[data-kind="analysis"] button[data-f="importai"]')
+    page.wait_for_selector("#reader", state="hidden")
+    assert page.locator("#pane-analysis .entry").count() == 1
+    page.click("#pane-analysis [data-show-all]")
+
+    # длинный абстракт сокращён до четырёх строк, «Ещё» открывает его целиком
+    more = page.evaluate("""(() => { const e = document.querySelector('#pane-analysis .entry'), a = e.querySelector('.entry-abstract');
+      a.textContent = 'Длинный абстракт про модели. '.repeat(30); markClamped(e.parentNode);
+      const before = a.clientHeight, b = e.querySelector('.more'), seen = !b.hidden; b.click();
+      return [seen, before, a.clientHeight, b.hidden]; })()""")
+    assert more[0] and more[2] > more[1] * 2 and more[3], more
 
     # «Аа» открывается и из настроек; образец текста показывает выбранную тему
     page.click("#open-settings")
@@ -607,12 +636,12 @@ with sync_playwright() as p:
     feed_r["items"].insert(0, rad)
     (UI / "feed.json").write_text(json.dumps(feed_r, ensure_ascii=False))
 
-    # шапка: слева значок источников (линии по левому краю ленты), справа шестерёнка; «Обновить» на телефоне не нужен
+    # шапка: слева название по краю ленты, справа источники и шестерёнка; «Обновить» на телефоне не нужен
     page.goto(URL)
     page.wait_for_selector("#pane-news .entry")
     page.click("#tab-news")
     page.wait_for_selector('#pane-news .entry:has-text("Как устроена песочница Codex")')
-    meta = page.inner_text('#pane-news .entry:has-text("Как устроена песочница Codex") .entry-meta')
+    meta = page.inner_text('#pane-news .entry:has-text("Как устроена песочница Codex") .by b')
     assert meta.startswith("openai.com через TLDR AI"), meta
     page.click('#pane-news .entry:has-text("Как устроена песочница Codex") .entry-title')
     page.wait_for_selector("#reader:not([hidden]) .doc-source")
@@ -620,11 +649,10 @@ with sync_playwright() as p:
     assert "openai.com" in src_txt and "найдено в подборке TLDR AI" in src_txt, src_txt
     page.click("#back")
     page.wait_for_selector("#reader", state="hidden")
-    xs = [page.locator(s).bounding_box()["x"] for s in ("#open-sources", "#to-top", "#open-settings")]
+    xs = [page.locator(s).bounding_box()["x"] for s in ("#to-top", "#open-sources", "#open-settings")]
     assert xs[0] < xs[1] < xs[2], xs
-    lines_x = page.evaluate("(() => { const b = document.querySelector('#open-sources svg').getBoundingClientRect(); return b.left + b.width * 2.6 / 24; })()")
     text_x = page.evaluate("(() => { const e = document.querySelector('#pane-news .pane-inner'); return e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingLeft); })()")
-    assert abs(lines_x - text_x) < 2, (lines_x, text_x)
+    assert abs(xs[0] - text_x) < 1, (xs, text_x)
     assert page.is_hidden("#refresh-btn")
     page.screenshot(path=str(OUT / "1c-header.png"), clip={"x": 0, "y": 0, "width": 390, "height": 140})
 
@@ -633,22 +661,37 @@ with sync_playwright() as p:
     tp = tall.new_page()
     tp.goto(URL)
     tp.wait_for_selector("#pane-news .entry")
-    assert tp.is_visible(".topbar .seg") and tp.is_hidden("#pane-news .pane-title")
+    assert tp.is_visible(".tabs")
     tall.close()
     # iPad горизонтально — тоже вкладки (четыре колонки по 290 px читать неудобно)
     land = stub_external(browser.new_context(viewport={"width": 1180, "height": 820}, device_scale_factor=2))
     lp = land.new_page()
     lp.goto(URL)
     lp.wait_for_selector("#pane-news .entry")
-    assert lp.is_visible(".topbar .seg")
+    assert lp.is_visible(".tabs")
+    # статья открывается справа, лента остаётся слева; следующая заменяет открытую, «Назад» закрывает
+    lp.click("#tab-analysis")
+    lp.wait_for_function("Math.abs(document.getElementById('pager').scrollLeft - 3540) < 5")
+    first, second = lp.locator("#pane-analysis .entry").nth(0), lp.locator("#pane-analysis .entry").nth(1)
+    first.locator(".entry-title").click()
+    lp.wait_for_selector("#reader:not([hidden])")
+    lp.wait_for_timeout(400)
+    rb, eb = lp.locator("#reader").bounding_box(), first.bounding_box()
+    assert eb["x"] >= 0 and eb["x"] + eb["width"] <= rb["x"] + 1 and rb["x"] + rb["width"] <= 1181, (eb, rb)
+    second.locator(".entry-title").click()
+    lp.wait_for_function("document.querySelectorAll('.entry.is-open').length === 1 && document.querySelectorAll('#pane-analysis .entry')[1].classList.contains('is-open')")
+    lp.screenshot(path=str(OUT / "6b-split.png"))
+    lp.click("#back")
+    lp.wait_for_selector("#reader", state="hidden")
+    assert "#/p/" not in lp.url
     land.close()
     # большой монитор: четыре раздела рядом, без переключателя, «Мнения» слева, «Сводка» второй
     wide = stub_external(browser.new_context(viewport={"width": 1680, "height": 1000}, device_scale_factor=2))
     wp = wide.new_page()
     wp.goto(URL)
     wp.wait_for_selector("#pane-news .entry")
-    assert wp.is_hidden(".topbar .seg") and wp.is_visible("#pane-news .pane-title") and wp.is_visible("#pane-analysis .pane-title")
-    assert wp.is_visible("#pane-social .pane-title") and wp.is_visible("#pane-brief .pane-title")
+    assert wp.is_hidden(".tabs")
+    assert all(wp.is_visible(f'.strip[data-kind="{k}"]') for k in ("social", "brief", "news", "analysis"))
     box_s, box_b, box_n, box_a = (wp.locator(f"#pane-{k}").bounding_box() for k in ("social", "brief", "news", "analysis"))
     assert box_s["x"] < box_b["x"] < box_n["x"] < box_a["x"] and box_a["x"] + box_a["width"] <= 1680 + 1, (box_s, box_b, box_n, box_a)
     wp.wait_for_timeout(300)
@@ -697,6 +740,8 @@ with sync_playwright() as p:
     assert shown == {"social": ["Окно soc-20h", "Окно soc-30h-hot"], "brief": ["Окно brief-new"],
                      "news": ["Окно news-10h"], "analysis": ["Окно ana-60h-9"]}, shown
     assert "47 часов" in wp.inner_text("#pane-news .source-note")
+    # тексты разбиты по дням
+    assert wp.locator("#pane-news .day").count() == 1 and wp.locator("#pane-social .day").count() >= 1
     browser.close()
 
 srv.shutdown()

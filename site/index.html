@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#F1F4F3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#14212A" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1011" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Дайджест ИИ">
@@ -39,458 +39,319 @@ try {
   src: url(fonts/onest-latin-ext.woff2) format("woff2");
   unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 :root {
-  --paper: #F1F4F3;
-  --surface: #FFFFFF;
-  --ink: #17242C;
-  --ink-2: #4F5E66;
-  --rule: #D3DBDC;
-  --accent: #0F6B68;
-  --on-accent: #FFFFFF;
-  --up: #2E8B4F;
-  --down: #C2412F;
-  --tile-s: 42%; --tile-bg-l: 88%; --tile-fg-l: 24%; --tile-bd-l: 74%;
+  --paper: #FFFFFF; --surface: #F3F3F1; --ink: #121212; --ink-2: #656562; --rule: #E3E3E0;
+  --accent: #121212; --on-accent: #FFFFFF; --dot: #E0342B; --up: #1F7A43; --down: #C2352A;
+  --tile-s: 30%; --tile-bg-l: 90%; --tile-fg-l: 26%; --tile-bd-l: 82%;
   --sans: "Onest", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
-  --measure: 36rem;
-  --bar-h: 6.5rem;
+  --ease: cubic-bezier(.2,.7,.2,1); --hh: 9.5rem; --r1: 3.75rem; --k: 0;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #14212A; --surface: #1A2B35; --ink: #E3EAEB; --ink-2: #9DAEB4;
-    --rule: #2B3C46; --accent: #62C4BD; --on-accent: #0E2A2C; --up: #6FCF8C; --down: #F08A75;
-    --tile-s: 34%; --tile-bg-l: 23%; --tile-fg-l: 84%; --tile-bd-l: 34%;
-  }
+  :root { --paper: #0F1011; --surface: #1B1C1E; --ink: #F1F1EF; --ink-2: #A0A09C; --rule: #2B2C2F;
+    --accent: #F1F1EF; --on-accent: #0F1011; --dot: #FF5C50; --up: #6FCF8C; --down: #F58B7B;
+    --tile-s: 20%; --tile-bg-l: 22%; --tile-fg-l: 84%; --tile-bd-l: 28%; }
 }
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-/* Только iOS: документ прокручивается ровно на 1px, так касание строки состояния («наверх») доходит до страницы —
-   система прокручивает документ к 0, а страница прокручивает к началу открытую ленту (см. scrollToTop).
-   На Android такого жеста нет, а документ сам сползает к 0, когда Chrome прячет или показывает адресную строку
-   и меняет высоту экрана (например, при открытии статьи), — лента от этого прыгала вверх (17.12.2026). */
-html { height: 100%; overscroll-behavior: none; }
-body {
-  margin: 0; min-height: 100%; background: var(--paper); color: var(--ink);
-  font: 400 1rem/1.5 var(--sans);
-}
+/* Темы «Аа» действуют на всё приложение; html.t-* сильнее :root в @media, поэтому светлые темы светлые и при тёмной системе */
+html.t-quiet { color-scheme: dark; --paper: #4A4A4D; --surface: #58585C; --ink: #F0F0F0; --ink-2: #C4C4C8; --rule: #646468;
+  --accent: #F0F0F0; --on-accent: #333336; --dot: #FF9382; --up: #86D99E; --down: #F9A796;
+  --tile-s: 14%; --tile-bg-l: 36%; --tile-fg-l: 90%; --tile-bd-l: 42%; }
+html.t-paper { color-scheme: light; --paper: #F3EEE4; --surface: #E9E2D4; --ink: #2E2A24; --ink-2: #665D51; --rule: #DAD0BE;
+  --accent: #2E2A24; --on-accent: #F9F6EF; --dot: #C43A26; --up: #2E7A45; --down: #B23A2A;
+  --tile-s: 30%; --tile-bg-l: 85%; --tile-fg-l: 26%; --tile-bd-l: 76%; }
+html.t-bold { color-scheme: light; --paper: #FFFFFF; --surface: #F0F0F2; --ink: #000000; --ink-2: #3A3A3C; --rule: #CFCFD4;
+  --accent: #000000; --on-accent: #FFFFFF; --dot: #D3261D; --up: #1C6B38; --down: #AE2C1D; }
+html.t-calm { color-scheme: light; --paper: #EEE2CB; --surface: #E3D4B8; --ink: #3B2F22; --ink-2: #67553F; --rule: #D6C5A6;
+  --accent: #3B2F22; --on-accent: #F5ECDC; --dot: #B8391F; --up: #3A7035; --down: #A83A25;
+  --tile-s: 30%; --tile-bg-l: 80%; --tile-fg-l: 24%; --tile-bd-l: 70%; }
+html.t-focus { color-scheme: light; --paper: #FFFCF4; --surface: #F4F0E4; --ink: #1F1F1F; --ink-2: #5E5C56; --rule: #E6E0D2;
+  --accent: #1F1F1F; --on-accent: #FFFFFF; --dot: #D5372A; --up: #2A7C46; --down: #BC3A2B; }
+html.t-bold, html.t-boldtext { --c-weight: 550; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { height: 100%; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+body { margin: 0; min-height: 100%; background: var(--paper); color: var(--ink); font: 400 1rem/1.5 var(--sans); -webkit-tap-highlight-color: transparent; }
+/* Только iOS: документ прокручивается ровно на 1px, так касание строки состояния («наверх») доходит до страницы (см. scrollToTop).
+   На Android документ сам сползает к 0, когда Chrome прячет адресную строку, и лента от этого прыгала (17.12.2026). */
 html.ios body { min-height: calc(100% + 1px); }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: .5rem; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* ---------- каркас приложения: шапка и два раздела ---------- */
-.app { position: fixed; inset: 0; display: flex; flex-direction: column; }
-.topbar {
-  flex: none; padding: calc(env(safe-area-inset-top) + .5rem) calc(env(safe-area-inset-right) + var(--c-pad, 1.25rem)) .5rem calc(env(safe-area-inset-left) + var(--c-pad, 1.25rem));
-  background: var(--paper); border-bottom: 1px solid var(--rule); z-index: 2;
-}
-.topbar-row { display: flex; align-items: center; gap: .25rem; max-width: 88rem; margin: 0 auto; }
-.brand { font: 750 1.5rem/1.1 var(--sans); letter-spacing: -.03em; margin: 0; flex: 1; }
+/* ---------- шапка: строка бренда уезжает при прокрутке, разделы и источники остаются ---------- */
+.app { position: fixed; inset: 0; }
+.topbar { position: absolute; inset: 0 0 auto; z-index: 12; background: var(--paper); border-bottom: 1px solid var(--rule);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  transform: translateY(calc(var(--r1) * var(--k) * -1)); }
+.topbar.ease { transition: transform .28s var(--ease); }
+.row1 { height: 3.75rem; padding: 0 var(--c-pad, 1.25rem); display: flex; align-items: center; opacity: calc(1 - var(--k) * 1.6); }
+.id { flex: 1; }
+.brand { font: 700 1.25rem/1.2 var(--sans); letter-spacing: -.025em; margin: 0; }
 .brand button { all: unset; cursor: pointer; }
-.brand button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
-.iconbtn {
-  all: unset; cursor: pointer; display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem;
-  border-radius: 50%; color: var(--accent);
-}
-.iconbtn svg { width: 1.375rem; height: 1.375rem; }
+.status { margin: .125rem 0 0; font-size: .8125rem; line-height: 1.2; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.status .off { color: var(--dot); font-weight: 500; }
+.iconbtn { all: unset; cursor: pointer; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; transition: background-color .15s; }
+.iconbtn svg { width: 1.5rem; height: 1.5rem; }
 .iconbtn:active { background: var(--surface); }
-/* линии значка источников начинаются ровно по левому краю ленты, шестерёнка доходит до правого */
-.iconbtn.hd-left { margin: 0 -.125rem 0 -.75rem; }
-.iconbtn.hd-right { margin-right: -.625rem; }
-/* «Обновить» — только там, где нет жеста «потяните вниз»: мышь или трекпад */
+.iconbtn:last-child { margin-right: -.625rem; }
 .iconbtn.desk { display: none; }
-@media (hover: hover) and (pointer: fine) { .iconbtn.desk { display: inline-grid; } .iconbtn:hover { background: var(--surface); } }
+@media (hover: hover) and (pointer: fine) { .iconbtn.desk { display: grid; } .iconbtn:hover { background: var(--surface); } }
 .iconbtn.busy svg { animation: spin .9s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .iconbtn.busy svg { animation: none; opacity: .5; } }
-.iconbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
-.status { max-width: 88rem; margin: .125rem auto 0; font-size: .75rem; color: var(--ink-2); min-height: 1.1rem;
-  display: flex; align-items: flex-start; gap: .75rem; }
-.status-main { margin: 0; flex: 1; min-width: 0; }
-/* справа под шестерёнкой — версия и просмотры «сегодня/всего», как в «Глобусе Воланда» */
-.status-side { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
-.status .off { color: var(--accent); font-weight: 500; }
-
-.seg {
-  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .25rem; padding: .25rem; margin: .5rem auto 0;
-  background: var(--surface); border-radius: .625rem; max-width: 28rem;
-}
-.seg button {
-  all: unset; cursor: pointer; text-align: center; padding: .5rem .25rem; border-radius: .4375rem;
-  font: 600 .9375rem/1.2 var(--sans); color: var(--ink-2);
-}
-.seg button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
-.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.seg .cnt { font-weight: 500; opacity: .75; margin-left: .25rem; font-size: .8125rem; }
-/* четыре вкладки в ширину телефона: без счётчиков и чуть мельче (число текстов видно на плитке «Все») */
-@media (max-width: 33rem) { .topbar .seg .cnt { display: none; } .topbar .seg button { font-size: .875rem; padding: .5rem .125rem; } }
-
-.pager {
-  flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden;
-  scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
-}
-.pager::-webkit-scrollbar { display: none; }
-.pane {
-  flex: 0 0 100%; min-width: 0; height: 100%; overflow-y: auto; scroll-snap-align: start; scroll-snap-stop: always;
-  overscroll-behavior-y: none; -webkit-overflow-scrolling: touch; position: relative;
-}
-.pane-inner { max-width: var(--c-measure, 44rem); margin: 0 auto; padding: 1rem calc(env(safe-area-inset-right) + var(--c-pad, 1.25rem)) calc(env(safe-area-inset-bottom) + 3rem) calc(env(safe-area-inset-left) + var(--c-pad, 1.25rem)); }
-.pane-title { display: none; font: 700 1.25rem/1.2 var(--sans); letter-spacing: -.02em; margin: .25rem 0 .75rem; }
-.pane-title small { font: 500 .8125rem/1 var(--sans); color: var(--ink-2); margin-left: .375rem; letter-spacing: 0; }
-
-/* «потяните, чтобы обновить» */
-.ptr {
-  position: absolute; left: 0; right: 0; top: 0; height: 3.5rem; display: flex; align-items: center; justify-content: center;
-  gap: .5rem; font-size: .8125rem; color: var(--ink-2); opacity: 0; pointer-events: none;
-}
-.ptr .spin { width: 1.125rem; height: 1.125rem; border: 2px solid var(--rule); border-top-color: var(--accent); border-radius: 50%; }
-.ptr.ready .spin { border-color: var(--accent); }
-.ptr.busy .spin { animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.pane-inner.pulling { transition: none; }
-.pane-inner.settle { transition: transform .25s ease; }
 
-/* большой монитор: четыре раздела рядом; уже (iPad, ноутбук) — вкладки и смахивание, как на телефоне */
-@media (min-width: 100rem) {
-  .topbar .seg { display: none; }
-  .pager { overflow-x: hidden; scroll-snap-type: none; }
-  .pane { flex: 1 1 25%; }
-  .pane + .pane { border-left: 1px solid var(--rule); }
-  .pane-title { display: block; }
-  .brand { font-size: 1.75rem; }
-}
+.tabs { position: relative; display: flex; justify-content: space-between; padding: 0 var(--c-pad, 1.25rem); max-width: 34rem; }
+.tabs button { all: unset; cursor: pointer; padding: .5rem 0 .75rem; font: 600 clamp(.9375rem, 4.4vw, 1.125rem)/1.35 var(--sans); letter-spacing: -.015em; color: var(--ink-2); transition: color .2s; }
+.tabs button[aria-selected="true"] { color: var(--ink); }
+.tabs button:focus-visible { outline: 2px solid var(--ink); border-radius: .375rem; }
+/* красная точка — единственный цветной знак интерфейса: здесь и «новое» */
+#dot { position: absolute; left: 0; bottom: .1875rem; width: .375rem; height: .375rem; margin-left: -.1875rem; border-radius: 50%; background: var(--dot); will-change: transform; }
 
-/* ---------- плитки ---------- */
-.tile {
-  --h: 200;
-  position: relative; display: inline-grid; place-items: center; flex: none;
-  width: 3.25rem; height: 3.25rem; border-radius: .375rem;
-  background: hsl(var(--h) var(--tile-s) var(--tile-bg-l));
-  color: hsl(var(--h) 55% var(--tile-fg-l));
-  border: 1px solid hsl(var(--h) var(--tile-s) var(--tile-bd-l));
-  font: 650 1.3125rem/1 var(--sans); letter-spacing: -.02em;
-}
-.tile .n { position: absolute; top: .25rem; right: .3125rem; font: 500 .625rem/1 var(--sans); opacity: .8; }
-/* фирменный значок источника вместо букв (просьба Валерия 21.11.2026): белая подложка — логотипы рисуют
-   для светлого фона; тонкая кромка, чтобы белый логотип не сливался с белой страницей */
-.tile.logo { background: #fff; border-color: transparent; }
-.tile.logo img { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); object-fit: cover; border-radius: inherit; }
-.tile.logo::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .1); pointer-events: none; }
-.tile.logo .sym { visibility: hidden; }
-/* число текстов на плитках-фильтрах — кружок у правого верхнего угла, поверх значка */
-.filters .tile .n { top: -.4375rem; right: -.4375rem; z-index: 1; min-width: 1.125rem; height: 1.125rem; padding: 0 .3125rem;
-  box-sizing: border-box; display: grid; place-items: center; border-radius: .5625rem; opacity: 1;
-  background: var(--up); color: var(--on-accent); font: 600 .625rem/1 var(--sans); }  /* зелёный кружок — просьба Валерия 22.11.2026 */
-.tile.sm { width: 2.25rem; height: 2.25rem; font-size: .9375rem; border-radius: .3125rem; }
-.tile.all { --h: 176; font: 600 .875rem/1 var(--sans); }
-
-.filters { margin: 0 calc(-1 * var(--c-pad, 1.25rem)); padding: .625rem var(--c-pad, 1.25rem) .5rem; display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; }
+.filters { display: flex; align-items: center; gap: .25rem; height: 3rem; padding: 0 calc(var(--c-pad, 1.25rem) - .625rem); overflow-x: auto; scrollbar-width: none; }
 .filters::-webkit-scrollbar { display: none; }
-.filters button { all: unset; cursor: pointer; border-radius: .375rem; }
-/* выбранный источник — яркая зелёная рамка того же цвета, что кружок с числом; когда выбран один источник,
-   остальные приглушены (просьба Валерия 22.11.2026) */
-.filters button[aria-pressed="true"] .tile { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4.5px var(--up); }
-.filters.filtered button[aria-pressed="false"] .tile { opacity: .42; filter: grayscale(.6); transition: opacity .15s, filter .15s; }
-.filters button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.source-note { min-height: 2.5rem; margin: .375rem 0 1.25rem; font-size: .875rem; color: var(--ink-2); }
-.source-note b { color: var(--ink); font-weight: 600; }
-/* выбран один источник: это видно сразу, и вернуть все тексты — одно касание */
-.filter-on { display: block; margin-top: .375rem; color: var(--ink); font-weight: 500; }
-.filter-on button { all: unset; cursor: pointer; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: .15em; }
-.filter-on button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: .25rem; }
+.strip { display: none; }
+.strip.on { display: block; }
+.strip p { margin: 0; height: 3rem; line-height: 3rem; padding: 0 var(--c-pad, 1.25rem); font-size: .875rem; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.filters button { all: unset; cursor: pointer; flex: none; display: flex; align-items: center; gap: .375rem; height: 2.5rem; padding: 0 .625rem; border-radius: 1.25rem;
+  font: 500 .875rem/1 var(--sans); color: var(--ink-2); font-variant-numeric: tabular-nums; transition: background-color .2s, opacity .2s; }
+.filters button b { font-weight: 600; color: var(--ink); }
+.filters button[aria-pressed="true"] { background: var(--surface); }
+.filters button.zero { opacity: .38; padding: 0 .375rem; }
+.filters button.here { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.filters button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+/* ---------- значок источника ---------- */
+.tile { --h: 200; position: relative; display: inline-grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; border-radius: .5rem;
+  background: hsl(var(--h) var(--tile-s) var(--tile-bg-l)); color: hsl(var(--h) 45% var(--tile-fg-l)); font: 650 .75rem/1 var(--sans); }
+.tile.logo { background: #fff; }
+.tile.logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.tile.logo::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .1); }
+.tile.logo .sym { visibility: hidden; }
+.tile.xs { width: 1.375rem; height: 1.375rem; border-radius: .375rem; font-size: .625rem; }
+.tile.sm { width: 2.5rem; height: 2.5rem; border-radius: .6875rem; font-size: .9375rem; }
 
 /* ---------- лента ---------- */
-.entries { list-style: none; margin: 0; padding: 0; }
-.entry { position: relative; }
-.entry + .entry { margin-top: 2rem; }
-.entry > a { display: grid; grid-template-columns: 2.25rem 1fr; gap: 1rem; text-decoration: none; border-radius: .5rem; }
-.entry > a:active .entry-title { color: var(--accent); }
-.entry-title { font: 650 calc(1.1875rem * var(--c-scale, 1))/1.3 var(--c-font, var(--sans)); letter-spacing: -.01em; margin: 0 0 .375rem; text-wrap: pretty; }
-.entry.is-new .entry-title::before {
-  content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%;
-  background: var(--accent); margin: 0 .5rem .15rem 0; vertical-align: middle;
-}
-.entry.is-read .entry-title { color: var(--ink-2); }
-.entry-meta { margin: 0 0 .5rem; font-size: .8125rem; color: var(--ink-2); }
-.entry-abstract { margin: 0; font: var(--c-weight, 400) calc(1.0625rem * var(--c-scale, 1))/var(--c-lh, 1.55) var(--c-font, var(--sans)); color: var(--ink); text-wrap: pretty; }
-/* строка состояния делит строку с действиями: они справа, по её середине (см. .entry > .rate) */
-.entry-state { margin: .5rem 0 0; padding-right: 8.75rem; font-size: .8125rem; line-height: 1.5rem; font-weight: 500; color: var(--ink-2); }
-.entry-state.ok { color: var(--accent); }
-.empty { padding: 2rem 0; color: var(--ink-2); font: 400 1.0625rem/1.6 var(--sans); }
+.pager { position: absolute; inset: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.pager::-webkit-scrollbar { display: none; }
+.pane { flex: 0 0 100%; height: 100%; overflow-y: auto; scroll-snap-align: start; scroll-snap-stop: always; overscroll-behavior-y: none; position: relative; }
+.pane-inner { max-width: var(--c-measure, 44rem); margin: 0 auto; display: flex; flex-direction: column;
+  min-height: calc(100% + 3.75rem);
+  padding: calc(var(--hh) + .25rem) calc(env(safe-area-inset-right) + var(--c-pad, 1.25rem)) calc(env(safe-area-inset-bottom) + 2.5rem) calc(env(safe-area-inset-left) + var(--c-pad, 1.25rem)); }
+.pane-title { display: none; }
+.pane-inner.settle { transition: transform .25s ease; }
+.ptr { position: absolute; left: 0; right: 0; top: var(--hh); height: 3.5rem; display: flex; align-items: center; justify-content: center; gap: .5rem; font-size: .8125rem; color: var(--ink-2); opacity: 0; pointer-events: none; }
+.ptr .spin { width: .5rem; height: .5rem; border-radius: 50%; background: var(--rule); transition: background-color .15s; }
+.ptr.ready .spin, .ptr.busy .spin { background: var(--dot); }
+.ptr.busy .spin { animation: beat .8s ease-in-out infinite alternate; }
+@keyframes beat { to { transform: scale(1.8); } }
 
-/* действия, как под ответом Claude: копировать, поделиться, палец вверх, палец вниз — тонкие серые значки
-   без рамок, выровнены по правому краю. В ленте — на одной линии со строкой «Полный перевод» / «Переводится»:
-   середина кнопок (2.5rem) совпадает с серединой последней строки (1.5rem), правый значок — с правым краем текста
-   (рамка кнопки шире значка на .40625rem с каждой стороны) */
-.rate { display: flex; justify-content: flex-end; align-items: center; gap: .125rem; }
-.entry > .rate { position: absolute; right: -.40625rem; bottom: -.5rem; }
-.rate button {
-  all: unset; cursor: pointer; display: inline-grid; place-items: center;
-  width: 2.125rem; height: 2.5rem; border-radius: .5rem; color: var(--ink-2);
-  -webkit-tap-highlight-color: transparent; transition: color .15s, background-color .15s;
-}
+.source-note { margin: 1.25rem 0 0; font-size: .875rem; line-height: 1.5; color: var(--ink-2); }
+.source-note.foot { order: 2; margin: 0; padding-top: 1.25rem; border-top: 1px solid var(--rule); }
+.source-note b { color: var(--ink); font-weight: 600; }
+.filter-on { display: block; margin-top: .25rem; }
+.filter-on button { all: unset; cursor: pointer; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; padding: .5rem 0; }
+.entries { list-style: none; margin: 0; padding: 0; }
+.day { font: 600 .875rem/1.3 var(--sans); color: var(--ink-2); padding: 1.5rem 0 0; }
+.entry { position: relative; padding: 1.125rem 0 .625rem; border-bottom: 1px solid var(--rule); }
+.entries > .entry:last-child { border-bottom: 0; }
+.entry > a { display: block; text-decoration: none; }
+.by { display: flex; align-items: center; gap: .5rem; margin: 0 0 .625rem; font-size: .875rem; line-height: 1.375rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.by b { color: var(--ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.by time { white-space: nowrap; }
+.is-new .by::after { content: ""; width: .4375rem; height: .4375rem; border-radius: 50%; background: var(--dot); margin-left: auto; flex: none; }
+.entry-title { font: 650 calc(1.3125rem * var(--c-scale, 1))/1.24 var(--c-font, var(--sans)); letter-spacing: -.018em; margin: 0 0 .5rem; text-wrap: pretty; }
+.first .entry-title { font-size: calc(1.6875rem * var(--c-scale, 1)); line-height: 1.14; letter-spacing: -.028em; font-weight: 700; margin-bottom: .75rem; }
+.is-read .entry-title { color: var(--ink-2); }
+.entry > a:active .entry-title { opacity: .6; }
+.entry-abstract { margin: 0; font: var(--c-weight, 400) calc(1.0625rem * var(--c-scale, 1))/var(--c-lh, 1.55) var(--c-font, var(--sans)); text-wrap: pretty; }
+.entry-abstract.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+html.t-justify .entry-abstract { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.foot-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; height: 2.75rem; margin-top: .25rem; }
+.entry-state { font-size: .875rem; color: var(--ink-2); white-space: nowrap; }
+.more { all: unset; cursor: pointer; font-size: .875rem; font-weight: 600; padding: .625rem .75rem .625rem 0; }
+.more + .entry-state { flex: 1; }
+.empty { padding: 3rem 0; color: var(--ink-2); font-size: 1.0625rem; line-height: 1.55; }
+.rate { display: flex; align-items: center; margin-right: -.625rem; }
+.rate button { all: unset; cursor: pointer; display: grid; place-items: center; width: 2.5rem; height: 2.75rem; border-radius: 50%; color: var(--ink-2); transition: color .15s, transform .15s var(--ease); }
 .rate svg { width: 1.3125rem; height: 1.3125rem; }
-/* у обоих пальцев рукав в центре рамки (рамки 24×26) — рукава стоят на одной горизонтали */
 .rate .up svg, .rate .down svg { height: 1.421875rem; }
-.rate button:active { background: var(--surface); }
-@media (hover: hover) and (pointer: fine) { .rate button:hover { background: var(--surface); color: var(--ink); } }
-/* нажатый палец: вверх — зеленоватый, вниз — красноватый (контур цветом, заливка тем же цветом, светлее) */
+.rate button:active { transform: scale(.86); }
+@media (hover: hover) and (pointer: fine) { .rate button:hover, .entry > a:hover .entry-title { color: var(--ink); } .entry > a:hover .entry-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .16em; } }
 .rate .up[aria-pressed="true"] { color: var(--up); }
 .rate .down[aria-pressed="true"] { color: var(--down); }
-.rate button[aria-pressed="true"] svg path { fill: currentColor; fill-opacity: .22; stroke-width: 1.9; }
-.rate .act-copy.done { color: var(--accent); }
-
-.rate button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rate button[aria-pressed="true"] svg path { fill: currentColor; fill-opacity: .2; }
+.rate .act-copy.done { color: var(--up); }
+.rate button:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
 
 /* ---------- читалка ---------- */
-.reader, .aa-sample {
-  --r-bg: var(--paper); --r-ink: var(--ink); --r-ink-2: var(--ink-2); --r-rule: var(--rule);
-  --r-accent: var(--accent); --r-surface: var(--surface);
-  --r-font: var(--sans); --r-size: 18px; --r-lh: 1.65; --r-weight: 400; --r-measure: 36rem; --r-pad: 1.25rem;
-}
-.reader {
-  position: fixed; inset: 0; z-index: 10; background: var(--r-bg); color: var(--r-ink);
-  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  animation: slide-in .24s cubic-bezier(.2,.7,.2,1);
-}
-.reader[hidden] { display: none; }
-@keyframes slide-in { from { transform: translateX(14%); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .reader, .sheet-card { animation: none !important; } .pane-inner.settle { transition: none; } }
-
-/* Темы «Аа» действуют на всё приложение: ленту, шапку, листы и читалку (класс на <html>).
-   «Оригинал» — без класса: светлая или тёмная по системе. html.t-* сильнее :root в @media, поэтому
-   светлые темы остаются светлыми и при тёмной системе. */
-html.t-quiet { color-scheme: dark; --paper: #4A4A4D; --surface: #56565A; --ink: #E6E6E6; --ink-2: #B8B8BC; --rule: #626266;
-  --accent: #9FD6D1; --on-accent: #1E2A2A; --up: #86D99E; --down: #F59A87;
-  --tile-s: 30%; --tile-bg-l: 30%; --tile-fg-l: 86%; --tile-bd-l: 42%; }
-html.t-paper { color-scheme: light; --paper: #F3EEE4; --surface: #FBF8F2; --ink: #2E2A24; --ink-2: #6B6256; --rule: #DDD3C2;
-  --accent: #0F6B68; --on-accent: #FFFFFF; --up: #2E8B4F; --down: #C2412F;
-  --tile-s: 38%; --tile-bg-l: 88%; --tile-fg-l: 26%; --tile-bd-l: 74%; }
-html.t-bold { color-scheme: light; --paper: #FFFFFF; --surface: #F2F2F7; --ink: #000000; --ink-2: #3A3A3C; --rule: #D1D1D6;
-  --accent: #0A5C59; --on-accent: #FFFFFF; --up: #237A40; --down: #B3301F;
-  --tile-s: 42%; --tile-bg-l: 88%; --tile-fg-l: 20%; --tile-bd-l: 70%; }
-html.t-calm { color-scheme: light; --paper: #EEE2CB; --surface: #F5ECDC; --ink: #3B2F22; --ink-2: #6E5C47; --rule: #D9C9AC;
-  --accent: #6A4A1E; --on-accent: #FFFFFF; --up: #3F7D3A; --down: #B2412B;
-  --tile-s: 34%; --tile-bg-l: 86%; --tile-fg-l: 26%; --tile-bd-l: 70%; }
-html.t-focus { color-scheme: light; --paper: #FFFCF4; --surface: #FFFFFF; --ink: #1F1F1F; --ink-2: #5A5A5A; --rule: #E6E0D2;
-  --accent: #0F6B68; --on-accent: #FFFFFF; --up: #2E8B4F; --down: #C2412F;
-  --tile-s: 40%; --tile-bg-l: 89%; --tile-fg-l: 24%; --tile-bd-l: 74%; }
+.reader, .aa-sample { --r-bg: var(--paper); --r-ink: var(--ink); --r-ink-2: var(--ink-2); --r-rule: var(--rule); --r-accent: var(--accent); --r-surface: var(--surface);
+  --r-font: var(--sans); --r-size: 18px; --r-lh: 1.65; --r-weight: 400; --r-measure: 36rem; --r-pad: 1.25rem; }
 html.t-bold .reader, html.t-bold .aa-sample, .bold-text { --r-weight: 550; }
-html.t-bold, html.t-boldtext { --c-weight: 550; }
-html.t-justify .entry-abstract { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
-.sw-original { background: #F1F4F3; color: #17242C; }
-@media (prefers-color-scheme: dark) { .sw-original { background: #14212A; color: #E3EAEB; } }
-
-.reader-bar {
-  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 1rem;
-  padding: .5rem var(--r-pad); background: color-mix(in srgb, var(--r-bg) 88%, transparent);
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--r-rule);
-}
-.reader-bar button, .reader-bar a {
-  all: unset; cursor: pointer; font: 500 .9375rem/1 var(--sans); color: var(--r-accent); padding: .5rem 0;
-}
-.reader-bar #back { margin-right: auto; }
-.reader-bar #back::before { content: "‹"; font-size: 1.5rem; line-height: 0; vertical-align: -.12em; margin-right: .35rem; }
-.reader-bar #aa {
-  font: 600 1rem/1 var(--sans); letter-spacing: -.01em; padding: .5rem .875rem; border-radius: 1rem;
-  background: var(--r-surface); color: var(--r-ink); border: 1px solid var(--r-rule);
-}
-.aa-sample { border-radius: .75rem; padding: 1rem var(--r-pad); margin: 0 0 1rem; border: 1px solid rgb(0 0 0 / .1);
-  background: var(--r-bg); color: var(--r-ink); font: var(--r-weight) var(--r-size)/var(--r-lh) var(--r-font); }
-.aa-sample { hyphens: auto; -webkit-hyphens: auto; }
-.aa-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
-/* заголовок листа и образец текста остаются наверху, пока листаешь настройки: результат любого нажатия виден сразу */
-.aa-top { position: sticky; top: -.75rem; z-index: 1; background: var(--paper); margin: -.75rem -1.25rem .25rem; padding: .75rem 1.25rem; }
-.aa-top .aa-sample { margin: 0; }
-.reader-bar :focus-visible { outline: 2px solid var(--r-accent); outline-offset: 2px; }
-
-.doc { max-width: var(--r-measure); margin: 0 auto; padding: 1.75rem var(--r-pad) 5rem; }
-.doc-source { display: flex; align-items: center; gap: .75rem; font-size: .875rem; color: var(--r-ink-2); margin-bottom: 1.25rem; }
-.doc-source b { color: var(--r-ink); font-weight: 600; display: block; }
-.doc h1.doc-title { font: 700 1.75rem/1.18 var(--r-font); letter-spacing: -.015em; margin: 0 0 .75rem; text-wrap: balance; }
-.doc-meta { font-size: .8125rem; color: var(--r-ink-2); margin: 0 0 1.5rem; }
-.lead {
-  font: var(--r-weight) calc(var(--r-size) * 1.04)/1.55 var(--r-font); color: var(--r-ink-2);
-  margin: 0 0 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--r-rule);
-}
+.reader:focus { outline: none; }
+.reader { position: fixed; inset: calc(var(--hh) - var(--r1)) 0 0; z-index: 10; background: var(--r-bg); overflow-y: auto; overscroll-behavior: contain; animation: come .3s var(--ease); }
+@keyframes come { from { transform: translateX(8%); opacity: 0; } }
+#progress { position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%; background: var(--dot); transform-origin: 0 0; transform: scaleX(0); display: none; }
+.reading #progress { display: block; }
+.doc { max-width: calc(var(--r-measure) + 2 * var(--r-pad)); margin: 0 auto; padding: 1.75rem var(--r-pad) calc(env(safe-area-inset-bottom) + 7rem); }
+.doc-source { display: flex; align-items: center; gap: .75rem; font-size: .875rem; line-height: 1.35; color: var(--r-ink-2); margin-bottom: 1.25rem; }
+.doc-source b { color: var(--r-ink); font-weight: 600; display: block; font-size: .9375rem; }
+.doc h1.doc-title { font: 700 clamp(1.875rem, 7.6vw, 2.5rem)/1.1 var(--r-font); letter-spacing: -.03em; margin: 0 0 .875rem; text-wrap: balance; }
+.doc-meta { font-size: .875rem; color: var(--r-ink-2); margin: 0 0 1.5rem; }
+.doc-meta a { text-underline-offset: .2em; text-decoration-thickness: 1px; }
+.lead { font: 500 calc(var(--r-size) * 1.08)/1.5 var(--r-font); margin: 0 0 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--r-rule); letter-spacing: -.005em; }
 .doc audio { width: 100%; margin: 0 0 2rem; }
-
 .prose { font: var(--r-weight) var(--r-size)/var(--r-lh) var(--r-font); hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
 .reader.justify .prose, .reader.justify .lead, .aa-sample.justify { text-align: justify; }
 .prose > * { margin: 0 0 1.1em; }
-.prose h1, .prose h2, .prose h3, .prose h4 { line-height: 1.25; letter-spacing: -.01em; margin: 1.8em 0 .6em; hyphens: manual; text-align: left; }
-.prose h1, .prose h2 { font-size: 1.22em; font-weight: 700; }
-.prose h3 { font-size: 1.08em; font-weight: 650; }
-.prose h4, .prose h5, .prose h6 { font-size: 1em; font-weight: 650; }
-.prose b, .prose strong { font-weight: 700; }
-.prose a { color: var(--r-accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
-.prose ul, .prose ol { padding-left: 1.4em; }
-.prose li { margin: .35em 0; }
-.prose li > p { margin: 0 0 .5em; }
-.prose blockquote { margin: 1.5em 0; padding: 0 0 0 1.1em; border-left: 3px solid hsl(var(--h, 176) 40% 60%); color: var(--r-ink-2); }
-.prose blockquote > *:last-child { margin-bottom: 0; }
-.prose img { display: block; max-width: 100%; height: auto; border-radius: .375rem; margin: 1.5em auto .5em; background: var(--r-surface); }
-.prose figure { margin: 1.5em 0; }
-.prose figcaption { font: 400 .8em/1.5 var(--sans); color: var(--r-ink-2); text-align: center; }
-.prose code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; background: var(--r-surface); border-radius: .25rem; padding: .1em .3em; hyphens: none; }
-.prose pre { background: var(--r-surface); border: 1px solid var(--r-rule); border-radius: .5rem; padding: .9rem 1rem; overflow-x: auto; font-size: .8em; line-height: 1.5; hyphens: none; text-align: left; }
-.prose pre code { background: none; padding: 0; font-size: inherit; }
-.prose table { border-collapse: collapse; font: 400 .85em/1.4 var(--sans); display: block; overflow-x: auto; text-align: left; }
-.prose td, .prose th { border-bottom: 1px solid var(--r-rule); padding: .4em .75em .4em 0; text-align: left; vertical-align: top; }
-.prose hr { border: 0; text-align: center; margin: 2em 0; }
-.prose hr::after { content: "⁂"; color: var(--r-ink-2); }
-
-.notice { font: 400 1rem/1.6 var(--sans); color: var(--r-ink-2); background: var(--r-surface); border-radius: .5rem; padding: 1rem 1.125rem; margin: 0 0 1.5rem; }
-.notice a { color: var(--r-accent); }
-.unlock { background: var(--r-surface); border-radius: .5rem; padding: 1.25rem 1.125rem; }
-.unlock p { margin: 0 0 1rem; font-size: .9375rem; color: var(--r-ink-2); }
-.unlock label, .field label { display: block; font-size: .8125rem; font-weight: 500; margin-bottom: .375rem; }
-.unlock .row, .field .row { display: flex; gap: .5rem; }
-.unlock input, .field input {
-  flex: 1; min-width: 0; font: 400 1rem/1.4 var(--sans); color: var(--ink); background: var(--paper);
-  border: 1px solid var(--rule); border-radius: .375rem; padding: .625rem .75rem; width: 100%;
-}
-.unlock input:focus, .field input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
-.btn {
-  font: 600 .9375rem/1 var(--sans); color: var(--on-accent); background: var(--accent); border: 0; border-radius: .375rem;
-  padding: .75rem 1rem; cursor: pointer;
-}
-.btn.ghost { background: none; color: var(--accent); border: 1px solid var(--rule); }
-.btn[disabled] { opacity: .6; }
-.err { color: var(--down); margin: .75rem 0 0; font-size: .875rem; }
-.doc-end { margin-top: 1rem; padding-top: 1.5rem; border-top: 1px solid var(--r-rule); font-size: .875rem; color: var(--r-ink-2); }
-.doc-end a { color: var(--r-accent); }
-/* в конце статьи: слева вопрос, справа те же действия, что в ленте */
-.doc-rate { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 2rem; }
-.doc-rate p { margin: 0; font-size: .9375rem; font-weight: 600; color: var(--r-ink-2); }
-.doc-rate .rate { margin-right: -.40625rem; }
-.doc-rate .rate button { color: var(--r-ink-2); }
-
-.engines { display: inline-flex; gap: .25rem; padding: .25rem; margin: 0 0 .5rem; background: var(--r-surface); border-radius: .5rem; }
-.engines button {
-  all: unset; cursor: pointer; font: 500 .875rem/1 var(--sans); color: var(--r-ink-2);
-  padding: .5rem .875rem; border-radius: .375rem;
-}
-.engines button[aria-pressed="true"] { background: var(--r-accent); color: var(--r-bg); }
-.engines button:focus-visible { outline: 2px solid var(--r-accent); outline-offset: 2px; }
+.prose h1, .prose h2, .prose h3, .prose h4 { line-height: 1.2; letter-spacing: -.02em; margin: 1.9em 0 .6em; hyphens: manual; text-align: left; }
+.prose h1, .prose h2 { font-size: 1.35em; font-weight: 700; } .prose h3 { font-size: 1.12em; font-weight: 650; } .prose h4 { font-size: 1em; }
+.prose a { text-decoration-thickness: 1px; text-underline-offset: .2em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.prose ul, .prose ol { padding-left: 1.4em; } .prose li { margin: .35em 0; }
+.prose blockquote { margin: 1.6em 0; padding: 0 0 0 1.2em; border-left: 1px solid var(--r-ink); }
+.prose img { display: block; max-width: 100%; height: auto; border-radius: .75rem; margin: 1.5em auto .5em; }
+.prose code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; background: var(--r-surface); border-radius: .25rem; padding: .1em .3em; }
+.prose pre { background: var(--r-surface); border-radius: .75rem; padding: .9rem 1rem; overflow-x: auto; font-size: .8em; } .prose pre code { background: none; padding: 0; font-size: inherit; }
+.prose table { border-collapse: collapse; font: 400 .85em/1.4 var(--sans); display: block; overflow-x: auto; } .prose td, .prose th { border-bottom: 1px solid var(--r-rule); padding: .5em .75em .5em 0; text-align: left; vertical-align: top; }
+/* сводка: крупные номера событий, служебные строки тише */
+.brief .prose > ol { list-style: none; padding: 0; counter-reset: n; }
+.brief .prose > ol > li { counter-increment: n; margin: 0; padding: 1.5rem 0 .5rem; border-top: 1px solid var(--r-rule); }
+.brief .prose > ol > li::before { content: counter(n); display: block; font: 300 2.5rem/1 var(--sans); letter-spacing: -.04em; margin-bottom: .75rem; }
+.brief .prose > ol > li > p { margin: 0 0 .9em; }
+.brief .prose > ol > li > p:first-child > b:first-child { display: block; font-size: 1.14em; line-height: 1.28; font-weight: 650; letter-spacing: -.015em; margin-bottom: .5em; hyphens: manual; }
+.brief .prose > ol > li > p:not(:first-child) { font-size: .88em; line-height: 1.5; color: var(--r-ink-2); }
+.brief .prose > ol > li > p:not(:first-child) > i:first-child { font-style: normal; font-weight: 600; color: var(--r-ink); }
+.notice { font-size: 1rem; line-height: 1.6; color: var(--r-ink-2); background: var(--r-surface); border-radius: 1rem; padding: 1.125rem 1.25rem; margin: 0 0 1.5rem; }
+.doc-end { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--r-rule); font-size: .875rem; color: var(--r-ink-2); }
+.engines { display: inline-flex; padding: .1875rem; margin: 0 0 .5rem; background: var(--r-surface); border-radius: 1.25rem; }
+.engines button { all: unset; cursor: pointer; font: 500 .875rem/1 var(--sans); padding: .625rem 1rem; border-radius: 1rem; } .engines button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .engines-note { font-size: .8125rem; color: var(--r-ink-2); margin: 0 0 1.75rem; }
+/* панель действий под большим пальцем */
+.reader-bar { position: fixed; z-index: 11; left: 50%; bottom: calc(env(safe-area-inset-bottom) + .875rem); transform: translateX(-50%); display: none; align-items: center; height: 3.375rem; padding: 0 .3125rem; border-radius: 1.6875rem;
+  background: color-mix(in srgb, var(--paper) 95%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: 0 0 0 1px var(--rule), 0 10px 30px rgb(0 0 0 / .14); }
+.reading .reader-bar { display: flex; animation: up .36s var(--ease); }
+@keyframes up { from { transform: translate(-50%, 160%); } }
+.reader-bar > button, .reader-bar > a { all: unset; cursor: pointer; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; font: 600 1.0625rem/1 var(--sans); letter-spacing: -.02em; }
+.reader-bar svg { width: 1.375rem; height: 1.375rem; }
+.reader-bar #back { background: var(--accent); color: var(--on-accent); margin-right: .25rem; }
+.reader-bar .rate { margin: 0; } .reader-bar .rate button { color: var(--ink); } .reader-bar .rate .up[aria-pressed="true"] { color: var(--up); } .reader-bar .rate .down[aria-pressed="true"] { color: var(--down); }
+.reader-bar :focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 
-/* ---------- листы: настройки чтения, источники, настройки ---------- */
-.sheet { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / .32); }
-.sheet[hidden] { display: none; }
-.sheet-card {
-  width: 100%; max-width: 34rem; max-height: 92%; overflow-y: auto; background: var(--paper); color: var(--ink);
-  border-radius: 1rem 1rem 0 0; padding: .75rem 1.25rem calc(env(safe-area-inset-bottom) + 1.25rem);
-  animation: rise .22s cubic-bezier(.2,.7,.2,1); overscroll-behavior: contain;
-}
-.sheet.full .sheet-card { max-width: 44rem; height: 100%; max-height: 100%; border-radius: 0; padding-top: calc(env(safe-area-inset-top) + .75rem); }
-@media (min-width: 56rem) { .sheet.full .sheet-card { height: auto; max-height: 88%; border-radius: 1rem; margin-bottom: 4vh; } .sheet { align-items: center; } }
-@keyframes rise { from { transform: translateY(12%); opacity: 0; } to { transform: none; opacity: 1; } }
-.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .75rem; }
-.sheet-head h2 { font: 700 1.25rem/1.2 var(--sans); letter-spacing: -.02em; margin: 0; }
-.sheet-head button { all: unset; cursor: pointer; color: var(--accent); font-weight: 600; padding: .5rem 0; }
-.sheet h3 { font: 600 .8125rem/1.3 var(--sans); color: var(--ink-2); margin: 1.5rem 0 .625rem; }
-.sheet p.hint { font-size: .8125rem; color: var(--ink-2); margin: .5rem 0 0; }
-
-/* «Аа»: размер, темы, шрифт, параметры */
-.sizes { display: grid; grid-template-columns: 3.25rem 1fr 3.25rem; align-items: center; background: var(--surface); border-radius: .625rem; }
-.sizes button { all: unset; cursor: pointer; text-align: center; padding: .625rem 0; color: var(--ink); }
-.sizes #size-down { font: 500 .9375rem/1 var(--sans); }
-.sizes #size-up { font: 500 1.375rem/1 var(--sans); }
-.sizes output { text-align: center; font-size: .8125rem; color: var(--ink-2); border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); padding: .75rem 0; }
+/* ---------- листы ---------- */
+.sheet { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / .4); animation: fade .2s; }
+@keyframes fade { from { opacity: 0; } }
+.sheet-card { width: 100%; max-width: 34rem; max-height: 92%; overflow-y: auto; background: var(--paper); border-radius: 1.5rem 1.5rem 0 0; padding: 0 1.25rem calc(env(safe-area-inset-bottom) + 1.75rem); animation: rise .3s var(--ease); overscroll-behavior: contain; scrollbar-width: none; }
+.sheet.full .sheet-card { max-width: 40rem; height: 94%; max-height: 94%; }
+@keyframes rise { from { transform: translateY(14%); } }
+@media (min-width: 48rem) { .sheet { align-items: center; } .sheet-card { border-radius: 1.5rem; max-height: 86%; } .sheet.full .sheet-card { height: auto; max-height: 86%; } }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 2; background: var(--paper); padding: 1.125rem 0 .75rem; }
+.sheet-head h2 { font: 700 1.5rem/1.2 var(--sans); letter-spacing: -.03em; margin: 0; }
+.sheet-head button { all: unset; cursor: pointer; font-weight: 600; font-size: .9375rem; padding: .5625rem 1rem; border-radius: 1.25rem; background: var(--surface); }
+.sheet h3 { font: 600 1.0625rem/1.3 var(--sans); letter-spacing: -.01em; margin: 1.5rem 0 .625rem; }
+#sheet-settings h3 { border-top: 1px solid var(--rule); padding-top: 1.375rem; margin-bottom: .25rem; } #sheet-settings .sheet-head + h3 { border: 0; padding-top: 0; margin-top: .25rem; }
+.sheet p.hint { font-size: .875rem; line-height: 1.5; color: var(--ink-2); margin: .375rem 0 0; }
+.sheet p:not(.hint):not(.aa-sample) { margin: .875rem 0 0; }
+.sheet .seg { position: relative; display: flex; justify-content: space-between; margin: 0 0 .75rem !important; border-bottom: 1px solid var(--rule); }
+.seg button { all: unset; cursor: pointer; padding: .625rem 0 .75rem; font: 600 clamp(.9375rem, 4.2vw, 1.0625rem)/1.3 var(--sans); letter-spacing: -.015em; color: var(--ink-2); position: relative; }
+.seg button[aria-selected="true"] { color: var(--ink); } .seg button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); }
+.btn { font: 600 .9375rem/1 var(--sans); color: var(--on-accent); background: var(--accent); border: 0; border-radius: 1.375rem; min-height: 2.75rem; padding: 0 1.25rem; cursor: pointer; }
+.btn.ghost { background: var(--surface); color: var(--ink); }
+.btn[disabled] { opacity: .5; }
+.field label, .unlock label { display: block; font-size: .875rem; font-weight: 500; margin-bottom: .375rem; }
+.field .row, .unlock .row { display: flex; gap: .5rem; flex-wrap: wrap; }
+.field input, .unlock input { width: 100%; font: 400 1rem/1.4 var(--sans); color: var(--ink); background: var(--surface); border: 0; border-radius: .75rem; padding: .75rem .875rem; }
+.unlock { background: var(--r-surface); border-radius: 1rem; padding: 1.25rem; }
+.unlock p { margin: 0 0 1rem; font-size: .9375rem; color: var(--r-ink-2); }
+.unlock .row { flex-wrap: nowrap; }
+.unlock input { background: var(--paper); flex: 1; }
+.unlock .err { color: var(--down); margin: .75rem 0 0; font-size: .875rem; }
+.linkbtn { all: unset; cursor: pointer; font-weight: 500; text-decoration: underline; text-underline-offset: .2em; font-size: .9375rem; padding: .5rem 0; }
+.aa-top { position: sticky; top: 0; z-index: 2; background: var(--paper); margin: 0 -1.25rem; padding: 0 1.25rem 1rem; }
+.aa-sample { border-radius: 1rem; padding: 1rem var(--r-pad); margin: 0; background: var(--r-bg); box-shadow: inset 0 0 0 1px var(--r-rule); font: var(--r-weight) var(--r-size)/var(--r-lh) var(--r-font); hyphens: auto; -webkit-hyphens: auto; }
+.aa-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.sizes { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; background: var(--surface); border-radius: 1.5rem; height: 3rem; }
+.sizes button { all: unset; cursor: pointer; text-align: center; height: 3rem; }
+.sizes #size-down { font: 500 .9375rem/3rem var(--sans); } .sizes #size-up { font: 500 1.5rem/3rem var(--sans); }
+.sizes output { font-size: .875rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: .625rem; }
-.themes button {
-  all: unset; cursor: pointer; border-radius: .75rem; padding: .75rem .5rem .625rem; text-align: center;
-  border: 1px solid rgb(0 0 0 / .12);
-}
-.themes button b { display: block; font: 600 1.375rem/1.1 var(--sans); margin-bottom: .25rem; }
-.themes button span { font-size: .75rem; }
-.themes button[aria-pressed="true"] { outline: 2.5px solid var(--accent); outline-offset: 2px; }
-.fonts { display: flex; gap: .5rem; overflow-x: auto; margin: 0 -1.25rem; padding: .25rem 1.25rem .5rem; scrollbar-width: none; }
-.fonts::-webkit-scrollbar { display: none; }
-.fonts button {
-  all: unset; cursor: pointer; flex: none; padding: .625rem .875rem; border-radius: .625rem; background: var(--surface);
-  font-size: 1rem; white-space: nowrap;
-}
+.themes button { all: unset; cursor: pointer; border-radius: 1rem; padding: .875rem .25rem .75rem; text-align: center; box-shadow: inset 0 0 0 1px rgb(128 128 128 / .3); }
+.themes button b { display: block; font: 600 1.5rem/1.1 var(--sans); margin-bottom: .25rem; } .themes button span { font-size: .8125rem; }
+.themes button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
+.sw-original { background: #fff; color: #121212; } @media (prefers-color-scheme: dark) { .sw-original { background: #0F1011; color: #F1F1EF; } }
+.fonts { display: flex; gap: .375rem; overflow-x: auto; margin: 0 -1.25rem; padding: .125rem 1.25rem; scrollbar-width: none; }
+.fonts button { all: unset; cursor: pointer; flex: none; padding: .625rem 1rem; border-radius: 1.375rem; background: var(--surface); white-space: nowrap; }
 .fonts button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
-.opts { display: grid; gap: .625rem; }
-.opt { display: flex; align-items: center; justify-content: space-between; gap: 1rem; background: var(--surface); border-radius: .625rem; padding: .5rem .5rem .5rem .875rem; }
-.opt > span { font-size: .9375rem; }
-.mini { display: inline-flex; gap: .125rem; background: var(--paper); border-radius: .5rem; padding: .1875rem; }
-.mini button { all: unset; cursor: pointer; padding: .4375rem .625rem; border-radius: .375rem; font-size: .8125rem; color: var(--ink-2); }
-.mini button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
-.switch { all: unset; cursor: pointer; width: 3rem; height: 1.75rem; border-radius: 1rem; background: var(--rule); position: relative; flex: none; }
-.switch::after { content: ""; position: absolute; top: .1875rem; left: .1875rem; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgb(0 0 0 / .25); }
-.switch[aria-checked="true"] { background: var(--accent); }
-.switch[aria-checked="true"]::after { transform: translateX(1.25rem); }
-[hidden] { display: none !important; }
-/* Режим владельца: синхронизация оценок, рейтинг, закрепление, кандидаты и замены источников. Друзьям не видны. */
+.opt { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; padding: .75rem 0; border-top: 1px solid var(--rule); min-height: 3.5rem; } .opt:first-child { border: 0; }
+.mini { display: flex; background: var(--surface); border-radius: 1.25rem; padding: .1875rem; }
+.mini button { all: unset; cursor: pointer; padding: .5rem .75rem; border-radius: 1rem; font-size: .875rem; line-height: 1.2; } .mini button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.switch { all: unset; cursor: pointer; width: 3.25rem; height: 2rem; border-radius: 1rem; background: var(--rule); position: relative; flex: none; transition: background-color .2s; }
+.switch::after { content: ""; position: absolute; top: .1875rem; left: .1875rem; width: 1.625rem; height: 1.625rem; border-radius: 50%; background: #fff; transition: transform .2s var(--ease); box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
+.switch[aria-checked="true"] { background: var(--accent); } .switch[aria-checked="true"]::after { transform: translateX(1.25rem); background: var(--on-accent); }
+/* режим владельца: синхронизация, рейтинг, закрепление, кандидаты и замены; друзьям не видны */
 html:not(.owner) .owner-only { display: none !important; }
-.ranking.plain { margin-top: .875rem; }
-.ranking.plain li { grid-template-columns: 2.25rem 1fr; }
-.linkbtn { all: unset; cursor: pointer; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; font-size: .875rem; }
+.ranking { list-style: none; margin: .75rem 0 0; padding: 0; }
+.ranking li { display: grid; grid-template-columns: 1rem 2.5rem 1fr auto; gap: .75rem; align-items: start; padding: .875rem 0; border-top: 1px solid var(--rule); }
+.ranking.plain li { grid-template-columns: 2.5rem 1fr; }
+.ranking .place { font: 500 .875rem/2.5rem var(--sans); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ranking .who b { display: block; font-weight: 600; } .ranking .who a, .history a { text-decoration: none; }
+.ranking .who small { display: block; color: var(--ink-2); font-size: .8125rem; line-height: 1.45; }
+.ranking .bar { height: 2px; background: var(--rule); margin-top: .5rem; } .ranking .bar i { display: block; height: 100%; background: var(--ink); }
+.pin { all: unset; cursor: pointer; font-size: .8125rem; font-weight: 500; background: var(--surface); border-radius: 1rem; padding: .4375rem .75rem; } .pin[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); }
+.history { list-style: none; margin: 0; padding: 0; font-size: .9375rem; } .history li { padding: .875rem 0; border-top: 1px solid var(--rule); }
+.history .when, .history .why { color: var(--ink-2); font-size: .875rem; }
+.cand-logo { width: 1.25rem; height: 1.25rem; border-radius: .3125rem; vertical-align: -.25rem; margin-right: .375rem; background: #fff; }
+.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 5.25rem); transform: translateX(-50%); z-index: 30; background: var(--ink); color: var(--paper); font-size: .875rem; font-weight: 500; padding: .6875rem 1.125rem; border-radius: 1.375rem; width: max-content; max-width: calc(100% - 2.5rem); text-align: center; }
 
-/* источники и рейтинг */
-.ranking { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
-.ranking li { display: grid; grid-template-columns: 1.25rem 2.25rem 1fr auto; gap: .75rem; align-items: start; }
-.cand-logo { width: 1.25rem; height: 1.25rem; border-radius: .25rem; vertical-align: -.25rem; margin-right: .375rem; background: #fff; }
-.ranking .place { font: 600 .875rem/2.25rem var(--sans); color: var(--ink-2); text-align: right; }
-.ranking .who b { display: block; font-weight: 600; }
-.ranking .who a { color: inherit; text-decoration: none; }
-.ranking .who small { display: block; color: var(--ink-2); font-size: .8125rem; line-height: 1.4; }
-.ranking .bar { height: .25rem; border-radius: .125rem; background: var(--rule); margin-top: .375rem; overflow: hidden; }
-.ranking .bar i { display: block; height: 100%; background: var(--accent); }
-.pin { all: unset; cursor: pointer; font-size: .75rem; color: var(--ink-2); border: 1px solid var(--rule); border-radius: .375rem; padding: .375rem .5rem; }
-.pin[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
-.history { list-style: none; margin: 0; padding: 0; display: grid; gap: .625rem; font-size: .875rem; }
-.history li { background: var(--surface); border-radius: .625rem; padding: .625rem .75rem; }
-.history .when { color: var(--ink-2); font-size: .75rem; }
-.history .why { color: var(--ink-2); }
-
-.toast {
-  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 1.25rem); transform: translateX(-50%); z-index: 30;
-  background: var(--ink); color: var(--paper); font-size: .875rem; font-weight: 500; padding: .625rem 1rem; border-radius: 1.25rem;
-  box-shadow: 0 4px 16px rgb(0 0 0 / .2); max-width: calc(100% - 2.5rem);
+/* ---------- планшет в альбомной ориентации и ноутбук: лента слева, статья справа ---------- */
+@media (min-width: 62rem) {
+  .topbar { display: grid; grid-template-columns: 1fr minmax(0, 27rem) 1fr; align-items: center; transform: none; padding-inline: 0; }
+  .row1 { display: contents; }
+  .id { padding-left: 1.75rem; opacity: 1; } .icons { grid-column: 3; grid-row: 1; justify-self: end; padding-right: 1.25rem; }
+  .tabs { grid-column: 2; grid-row: 1; width: 100%; padding: .75rem 0 .375rem; } .tabs button { font-size: 1.125rem; }
+  .strips { grid-column: 1 / -1; } .strips .filters, .strips p { justify-content: center; text-align: center; }
+  .reading .pager { right: auto; width: 27rem; border-right: 1px solid var(--rule); }
+  .reader { left: 27rem; top: var(--hh); }
+  .reader-bar { left: calc(50% + 13.5rem); }
+  .doc { padding-top: 3rem; }
+  .entry.is-open::before { content: ""; position: absolute; left: calc(var(--c-pad, 1.25rem) * -1); top: 1.125rem; bottom: 1.125rem; width: 2px; background: var(--dot); }
 }
-.toast[hidden] { display: none; }
-
-@media (min-width: 40rem) {
-  .doc h1.doc-title { font-size: 2.125rem; }
+.icons { display: flex; }
+/* большой монитор: четыре раздела рядом, статья — панелью справа */
+@media (min-width: 100rem) {
+  .topbar { grid-template-columns: 1fr auto; row-gap: .75rem; padding-top: .75rem; } .tabs { display: none; } .icons { grid-column: 2; }
+  .strips { display: grid; grid-template-columns: repeat(4, 1fr); } .strip, .strip.on { display: block; } .strip + .strip { border-left: 1px solid var(--rule); }
+  .strip::before { content: attr(data-t); display: block; font: 700 1.25rem/1.2 var(--sans); letter-spacing: -.02em; padding: .25rem 1.25rem 0; }
+  .strips .filters { justify-content: flex-start; } .strips p { text-align: left; }
+  .pager, .reading .pager { overflow-x: hidden; scroll-snap-type: none; width: auto; right: 0; border: 0; }
+  .pane { flex: 1 1 25%; } .pane + .pane { border-left: 1px solid var(--rule); }
+  .reader { left: auto; width: 50vw; border-left: 1px solid var(--rule); box-shadow: -30px 0 60px rgb(0 0 0 / .1); } .reader-bar { left: 75%; }
 }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <div class="app">
-  <header class="topbar">
-    <div class="topbar-row">
-      <!-- слева — источники и рейтинг (значок «выравнивание по левому краю»), справа — настройки (шестерёнка) -->
-      <button class="iconbtn hd-left" id="open-sources" type="button" aria-label="Источники и рейтинг">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.5 6h17M3.5 10h11M3.5 14h17M3.5 18h11"/></svg>
-      </button>
-      <h1 class="brand"><button type="button" id="to-top" aria-label="Дайджест ИИ — к началу ленты">Дайджест ИИ</button></h1>
-      <button class="iconbtn desk" id="refresh-btn" type="button" aria-label="Обновить" title="Обновить (R)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12A7.5 7.5 0 1 1 17 6.4"/><path d="M17.6 2.4v4.4h-4.4"/></svg>
-      </button>
-      <button class="iconbtn hd-right" id="open-settings" type="button" aria-label="Настройки">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.77 4.94L10.25 2.56A9.6 9.6 0 0 1 13.75 2.56L14.23 4.94A7.4 7.4 0 0 1 15.42 5.44L17.44 4.09A9.6 9.6 0 0 1 19.91 6.56L18.56 8.58A7.4 7.4 0 0 1 19.06 9.77L21.44 10.25A9.6 9.6 0 0 1 21.44 13.75L19.06 14.23A7.4 7.4 0 0 1 18.56 15.42L19.91 17.44A9.6 9.6 0 0 1 17.44 19.91L15.42 18.56A7.4 7.4 0 0 1 14.23 19.06L13.75 21.44A9.6 9.6 0 0 1 10.25 21.44L9.77 19.06A7.4 7.4 0 0 1 8.58 18.56L6.56 19.91A9.6 9.6 0 0 1 4.09 17.44L5.44 15.42A7.4 7.4 0 0 1 4.94 14.23L2.56 13.75A9.6 9.6 0 0 1 2.56 10.25L4.94 9.77A7.4 7.4 0 0 1 5.44 8.58L4.09 6.56A9.6 9.6 0 0 1 6.56 4.09L8.58 5.44A7.4 7.4 0 0 1 9.77 4.94Z"/><circle cx="12" cy="12" r="3.1"/></svg>
-      </button>
-    </div>
-    <div class="status"><p class="status-main" aria-live="polite"><span id="updated"></span> <span id="offline-status"></span></p>
-      <span class="status-side" id="release" title="Версия приложения и просмотры: сегодня / всего"></span></div>
-    <div class="seg" role="tablist" aria-label="Разделы">
-      <button type="button" role="tab" id="tab-social" data-kind="social" aria-controls="pane-social" aria-selected="false">Мнения<span class="cnt"></span></button>
-      <button type="button" role="tab" id="tab-brief" data-kind="brief" aria-controls="pane-brief" aria-selected="false">Сводка<span class="cnt"></span></button>
-      <button type="button" role="tab" id="tab-news" data-kind="news" aria-controls="pane-news" aria-selected="true">Новости<span class="cnt"></span></button>
-      <button type="button" role="tab" id="tab-analysis" data-kind="analysis" aria-controls="pane-analysis" aria-selected="false">Аналитика<span class="cnt"></span></button>
-    </div>
-  </header>
+<header class="topbar">
+<div class="row1"><div class="id"><h1 class="brand"><button type="button" id="to-top" aria-label="Дайджест ИИ — к началу ленты">Дайджест ИИ</button></h1>
+<p class="status" aria-live="polite"><span id="updated"></span><span id="release" title="Версия приложения и просмотры: сегодня / всего"></span> <span id="offline-status"></span></p></div>
+<div class="icons"><button class="iconbtn desk" id="refresh-btn" type="button" aria-label="Обновить" title="Обновить (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12A7.5 7.5 0 1 1 17 6.4"/><path d="M17.6 2.4v4.4h-4.4"/></svg></button>
+<button class="iconbtn" id="open-sources" type="button" aria-label="Источники и рейтинг" title="Источники"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.5 6h17M3.5 10h11M3.5 14h17M3.5 18h11"/></svg></button>
+<button class="iconbtn" id="open-settings" type="button" aria-label="Настройки" title="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.77 4.94L10.25 2.56A9.6 9.6 0 0 1 13.75 2.56L14.23 4.94A7.4 7.4 0 0 1 15.42 5.44L17.44 4.09A9.6 9.6 0 0 1 19.91 6.56L18.56 8.58A7.4 7.4 0 0 1 19.06 9.77L21.44 10.25A9.6 9.6 0 0 1 21.44 13.75L19.06 14.23A7.4 7.4 0 0 1 18.56 15.42L19.91 17.44A9.6 9.6 0 0 1 17.44 19.91L15.42 18.56A7.4 7.4 0 0 1 14.23 19.06L13.75 21.44A9.6 9.6 0 0 1 10.25 21.44L9.77 19.06A7.4 7.4 0 0 1 8.58 18.56L6.56 19.91A9.6 9.6 0 0 1 4.09 17.44L5.44 15.42A7.4 7.4 0 0 1 4.94 14.23L2.56 13.75A9.6 9.6 0 0 1 2.56 10.25L4.94 9.77A7.4 7.4 0 0 1 5.44 8.58L4.09 6.56A9.6 9.6 0 0 1 6.56 4.09L8.58 5.44A7.4 7.4 0 0 1 9.77 4.94Z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></div>
+<div class="tabs" role="tablist" aria-label="Разделы"><button type="button" role="tab" id="tab-social" data-kind="social" aria-controls="pane-social" aria-selected="false">Мнения<span class="cnt" hidden></span></button>
+<button type="button" role="tab" id="tab-brief" data-kind="brief" aria-controls="pane-brief" aria-selected="false">Сводка<span class="cnt" hidden></span></button>
+<button type="button" role="tab" id="tab-news" data-kind="news" aria-controls="pane-news" aria-selected="false">Новости<span class="cnt" hidden></span></button>
+<button type="button" role="tab" id="tab-analysis" data-kind="analysis" aria-controls="pane-analysis" aria-selected="false">Аналитика<span class="cnt" hidden></span></button>
+<i id="dot" aria-hidden="true"></i></div>
+<div class="strips"><div class="strip" data-kind="social" data-t="Мнения"><div class="filters" role="group" aria-label="Источники: Мнения"></div></div>
+<div class="strip" data-kind="brief" data-t="Сводка"><p>Главное за сутки, обновляется каждые 4 часа</p><div class="filters" hidden></div></div>
+<div class="strip" data-kind="news" data-t="Новости"><div class="filters" role="group" aria-label="Источники: Новости"></div></div>
+<div class="strip" data-kind="analysis" data-t="Аналитика"><div class="filters" role="group" aria-label="Источники: Аналитика"></div></div>
+</div><i id="progress" aria-hidden="true"></i></header>
 
   <main class="pager" id="pager">
     <section class="pane" id="pane-social" data-kind="social" role="tabpanel" aria-labelledby="tab-social">
       <div class="ptr" aria-hidden="true"><span class="spin"></span><span class="ptr-text">Потяните, чтобы обновить</span></div>
       <div class="pane-inner">
         <h2 class="pane-title">Мнения<small></small></h2>
-        <div class="filters"></div>
         <p class="source-note" aria-live="polite"></p>
         <ol class="entries" aria-label="Мнения"></ol>
       </div>
@@ -499,7 +360,6 @@ html:not(.owner) .owner-only { display: none !important; }
       <div class="ptr" aria-hidden="true"><span class="spin"></span><span class="ptr-text">Потяните, чтобы обновить</span></div>
       <div class="pane-inner">
         <h2 class="pane-title">Сводка<small></small></h2>
-        <div class="filters"></div>
         <p class="source-note" aria-live="polite"></p>
         <ol class="entries" aria-label="Сводка"></ol>
       </div>
@@ -508,7 +368,6 @@ html:not(.owner) .owner-only { display: none !important; }
       <div class="ptr" aria-hidden="true"><span class="spin"></span><span class="ptr-text">Потяните, чтобы обновить</span></div>
       <div class="pane-inner">
         <h2 class="pane-title">Новости<small></small></h2>
-        <div class="filters"></div>
         <p class="source-note" aria-live="polite"></p>
         <ol class="entries" aria-label="Новости"></ol>
       </div>
@@ -517,7 +376,6 @@ html:not(.owner) .owner-only { display: none !important; }
       <div class="ptr" aria-hidden="true"><span class="spin"></span><span class="ptr-text">Потяните, чтобы обновить</span></div>
       <div class="pane-inner">
         <h2 class="pane-title">Аналитика<small></small></h2>
-        <div class="filters"></div>
         <p class="source-note" aria-live="polite"></p>
         <ol class="entries" aria-label="Аналитика"></ol>
       </div>
@@ -525,16 +383,15 @@ html:not(.owner) .owner-only { display: none !important; }
   </main>
 </div>
 
-<div class="reader" id="reader" role="dialog" aria-modal="true" aria-labelledby="doc-title" hidden>
-  <div class="reader-bar">
-    <button type="button" id="back">Назад</button>
-    <button type="button" id="aa" aria-label="Оформление текста: фон, шрифт, размер">Аа</button>
-    <a id="orig" href="#" target="_blank" rel="noopener noreferrer">Оригинал</a>
-  </div>
+<div class="reader" id="reader" role="region" tabindex="-1" aria-labelledby="doc-title" hidden>
   <article class="doc" id="doc"></article>
 </div>
 
-<!-- Оформление текста, как в Apple Books -->
+<div class="reader-bar" role="toolbar" aria-label="Действия со статьёй">
+<button type="button" id="back" aria-label="Назад к ленте" title="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+<div id="bar-rate"></div><button type="button" id="aa" aria-label="Оформление текста: фон, шрифт, размер" title="Оформление текста">Аа</button>
+<a id="orig" href="#" target="_blank" rel="noopener noreferrer" aria-label="Открыть оригинал" title="Оригинал"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8.5 7H17v8.5"/></svg></a></div>
+<!-- Оформление текста -->
 <div class="sheet" id="sheet-aa" role="dialog" aria-modal="true" aria-labelledby="aa-title" hidden>
   <div class="sheet-card">
     <div class="aa-top">
@@ -592,10 +449,11 @@ html:not(.owner) .owner-only { display: none !important; }
   <div class="sheet-card">
     <div class="sheet-head"><h2 id="set-title">Настройки</h2><button type="button" data-close>Готово</button></div>
     <h3>Оформление текста</h3>
-    <p class="hint">Фон, шрифт, размер, интервал и поля — как в Apple Books. Всё это меняется во всём дайджесте, и в ленте, и в статьях. Эти же настройки открываются кнопкой «Аа» вверху любой статьи.</p>
+    <p class="hint">Фон, шрифт, размер, интервал и поля — как в Apple Books. Всё это меняется во всём дайджесте, и в ленте, и в статьях. Эти же настройки открываются кнопкой «Аа» внизу любой статьи.</p>
     <p><button type="button" class="btn ghost" id="open-aa">Аа  Фон и шрифт</button></p>
     <h3>Обновление</h3>
     <p class="hint" id="refresh-info"></p>
+    <p class="hint" id="offline-info"></p>
     <p><button type="button" class="btn ghost" id="refresh-now">Обновить сейчас</button></p>
     <div class="owner-only">
     <h3>Оценки на всех устройствах</h3>
@@ -616,7 +474,7 @@ html:not(.owner) .owner-only { display: none !important; }
     <p><button type="button" class="linkbtn" id="forget">Забыть пароль на этом устройстве</button></p>
     <h3>О дайджесте</h3>
     <p class="hint" id="app-version" style="touch-action: manipulation; -webkit-user-select: none; user-select: none"></p>
-    <p class="hint">Справа вверху, под шестерёнкой, — версия приложения и просмотры дайджеста: сегодня / всего. О читателях не хранится ничего, кроме этих чисел.</p>
+    <p class="hint">Под названием вверху — версия приложения и просмотры дайджеста: сегодня / всего. О читателях не хранится ничего, кроме этих чисел.</p>
     <p class="hint">Абстракты и переводы сделаны ИИ, модель указана в конце каждого перевода. Тексты принадлежат авторам,
       у каждого есть ссылка на оригинал. Сервер обновляет ленту каждый час и сам переводит новые тексты.</p>
   </div>
@@ -635,7 +493,7 @@ const KINDS = ["social", "brief", "news", "analysis"];
 const KIND_RU = { social: "Мнения", brief: "Сводка", news: "Новости", analysis: "Аналитика" };
 const NET_RU = { x: "X", bluesky: "Bluesky" };
 const HOUR = 3600e3;
-const APP_VERSION = "1.3";  // номер выпуска: каждый выложенный выпуск страницы +1 после точки (1.0, 1.1 … 1.9, 1.10); по нему приложение узнаёт, что пора перезагрузиться
+const APP_VERSION = "1.4";  // номер выпуска: каждый выложенный выпуск страницы +1 после точки (1.0, 1.1 … 1.9, 1.10); по нему приложение узнаёт, что пора перезагрузиться
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -793,7 +651,7 @@ async function writeClipboard(text) {
   return ok;
 }
 async function copyItem(btn, pid) {
-  const ok = await writeClipboard(copyText(pid, !!btn.closest(".reader")));
+  const ok = await writeClipboard(copyText(pid, !!btn.closest(".reader-bar")));
   if (!ok) { toast("Не удалось скопировать"); return; }
   btn.classList.add("done"); btn.innerHTML = ICON_DONE; btn.setAttribute("aria-label", "Скопировано");
   clearTimeout(btn._t);
@@ -1008,7 +866,7 @@ setInterval(() => { if (!document.hidden) refresh(false); }, HOUR);
    программы (тесты) и страница, которую так и не показали. «Сегодня» — с полуночи по часам читателя. */
 const RELEASE = APP_VERSION;
 let viewsLine = "";
-function showRelease() { $("#release").textContent = viewsLine ? `${RELEASE} ${viewsLine}` : RELEASE; }
+function showRelease() { $("#release").textContent = viewsLine ? `${RELEASE}, ${viewsLine}` : RELEASE; }
 async function loadViews(count) {
   if (location.protocol === "file:") return;
   try {
@@ -1058,7 +916,7 @@ function showEmptyAll(text) {
 function renderAll(keepScroll = false) {
   const scrolls = keepScroll ? $$(".pane").map((p) => p.scrollTop) : null;
   if (FEED && (FEED.built_at || FEED.updated_at))
-    $("#updated").textContent = (FEED.built_at ? "Сервер проверял источники " : "Обновлено ") + fmtDate(FEED.built_at || FEED.updated_at, true) + ".";
+    $("#updated").textContent = "Обновлено " + (new Date(FEED.built_at || FEED.updated_at).toDateString() === new Date(Date.now()).toDateString() ? "в " + new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" }).format(new Date(FEED.built_at || FEED.updated_at)) : fmtDate(FEED.built_at || FEED.updated_at, true)) + ", версия ";
   for (const kind of KINDS) renderPane(kind);
   renderOfflineStatus();
   if (scrolls) $$(".pane").forEach((p, i) => (p.scrollTop = scrolls[i]));
@@ -1094,22 +952,22 @@ function renderPane(kind) {
   const counts = {};
   items.forEach((it) => (counts[it.source] = (counts[it.source] || 0) + 1));
   const f = filters[kind];
-  const btn = (id, src, count, label) =>
-    `<button type="button" data-f="${esc(id)}" aria-pressed="${f === id}" aria-label="${esc(label)}">${tile(src, id === "all" ? "all" : "", count)}</button>`;
-  let html = btn("all", null, n, "Все источники раздела");
-  for (const s of srcs) html += btn(s.id, s, counts[s.id] || 0, s.name);
-  $(".filters", pane).innerHTML = html;
-  $(".filters", pane).classList.toggle("filtered", f !== "all");
+  const strip = $(`.strip[data-kind="${kind}"] .filters`);
+  const btn = (id, src, count, label) => `<button type="button" data-f="${esc(id)}" class="${count ? "" : "zero"}" aria-pressed="${f === id}" aria-label="${esc(label)}: ${count}" title="${esc(label)}">${
+    id === "all" ? "<b>Все</b>" : tile(src) + (f === id ? `<b>${esc(src.name)}</b>` : "")}${count || ""}</button>`;
+  // источники со свежими текстами — первыми
+  strip.innerHTML = btn("all", null, n, "Все источники раздела") +
+    srcs.slice().sort((x, y) => (counts[y.id] ? 1 : 0) - (counts[x.id] ? 1 : 0)).map((s) => btn(s.id, s, counts[s.id] || 0, s.name)).join("");
 
   const note = $(".source-note", pane);
-  $(".filters", pane).hidden = kind === "brief";
+  note.classList.toggle("foot", f === "all");
   if (kind === "brief") {
     note.innerHTML = `<b>Сводка</b>: главное в ИИ за последние 24 часа — модели, возможности и приёмы работы. Обновляется каждые 4 часа; пишет ИИ по официальным спискам изменений и всему, что дайджест отобрал за сутки.`;
   } else if (f === "all" && kind === "social") {
     note.innerHTML = `<b>Мнения</b>: что пишут о развитии ИИ влиятельные люди — самые обсуждаемые посты в X (их отбирает сводка AINews) и в Bluesky за последние сутки (очень цитируемые — за полтора дня).`;
   } else if (f === "all") {
     note.innerHTML = srcs.length
-      ? `<b>${KIND_RU[kind]}</b>: ${srcs.length} ${plural(srcs.length, "источник", "источника", "источников")}. ${FRESH_RU[kind] || ""}Нажмите на плитку, чтобы оставить один.`
+      ? `<b>${KIND_RU[kind]}</b>: ${srcs.length} ${plural(srcs.length, "источник", "источника", "источников")}. ${FRESH_RU[kind] || ""}Чтобы оставить один, нажмите на его значок вверху.`
       : `<b>${KIND_RU[kind]}</b>: источники этого раздела появятся после ближайшего обновления.`;
   } else {
     const s = SOURCES.get(f);
@@ -1126,29 +984,48 @@ function renderPane(kind) {
       : "Из этого источника пока нет отобранных текстов."}</li>`;
     return;
   }
-  ol.innerHTML = list.map((it) => {
-    const s = SOURCES.get(it.source);
+  const dayKey = (iso) => new Date(iso).toLocaleDateString("ru-RU");
+  const now = Date.now(), today = dayKey(now), yesterday = dayKey(now - 864e5);
+  let day = "";
+  ol.innerHTML = list.map((it, i) => {
+    const s = SOURCES.get(it.source), d = dayKey(it.published);
     const isNew = freshIds.has(it.id) || (lastVisit && Date.parse(it.added) > lastVisit);
     const isRead = reads[it.id] && (reads[it.id].sec >= 15 || reads[it.id].p >= 0.15);
-    return `<li class="entry${isNew ? " is-new" : ""}${isRead ? " is-read" : ""}" data-id="${esc(it.id)}">
+    const head = d === day || kind === "brief" ? "" : `<li class="day">${d === today ? "Сегодня" : d === yesterday ? "Вчера" : fmtDate(it.published)}</li>`;
+    day = d;
+    const time = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" }).format(new Date(it.published));
+    const mins = readingTime(it.words_en).replace(/минут.*/, "мин");
+    const state = it.full === "ok" ? (it.net ? "Перевод" : `Перевод, ${mins}`) : STATE_TEXT[it.full] || "";
+    return `${head}<li class="entry${i ? "" : " first"}${isNew ? " is-new" : ""}${isRead ? " is-read" : ""}" data-id="${esc(it.id)}">
       <a href="#/p/${esc(it.id)}" data-id="${esc(it.id)}">
-        ${tile(s, "sm")}
-        <div>
-          <h2 class="entry-title">${isNew ? '<span class="sr">Новое: </span>' : ""}${esc(it.title_ru)}</h2>
-          <p class="entry-meta">${esc(sourceLabel(it, s))}, ${fmtDate(it.published)}${it.net || it.full === "plain" ? "" : ", " + readingTime(it.words_en)}</p>
-          <p class="entry-abstract">${esc(it.abstract)}</p>
-          <p class="entry-state${it.full === "ok" || it.full === "plain" ? " ok" : ""}"${STATE_HINT[it.full] ? ` title="${STATE_HINT[it.full]}"` : ""}>${STATE_TEXT[it.full] || ""}</p>
-        </div>
-      </a>${rateButtons(it.id)}</li>`;
+        <p class="by">${tile(s, "xs")}<b>${esc(sourceLabel(it, s))}</b><time datetime="${esc(it.published)}">${time}</time></p>
+        <h2 class="entry-title">${isNew ? '<span class="sr">Новое: </span>' : ""}${esc(it.title_ru)}</h2>
+        <p class="entry-abstract${kind === "brief" ? "" : " clamp"}">${esc(it.abstract)}</p>
+      </a>
+      <div class="foot-row"><button type="button" class="more" hidden aria-label="Показать абстракт целиком">Ещё</button>
+        <span class="entry-state"${STATE_HINT[it.full] ? ` title="${STATE_HINT[it.full]}"` : ""}>${state}</span>${rateButtons(it.id)}</div></li>`;
   }).join("");
+  markClamped(ol);
 }
+// «Ещё» — только там, где абстракт действительно не поместился
+function markClamped(ol) {
+  $$(".entry-abstract.clamp", ol).forEach((p) => { p.closest(".entry").querySelector(".more").hidden = p.scrollHeight <= p.clientHeight + 2; });
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".more");
+  if (b) { b.closest(".entry").querySelector(".entry-abstract").classList.remove("clamp"); b.hidden = true; }
+});
+if (document.fonts) document.fonts.ready.then(() => $$(".entries").forEach(markClamped));
 for (const kind of KINDS) {
   const pane = $(`#pane-${kind}`);
-  $(".filters", pane).addEventListener("click", (e) => {
+  $(`.strip[data-kind="${kind}"] .filters`).addEventListener("click", (e) => {
     const b = e.target.closest("button[data-f]");
     if (!b) return;
-    filters[kind] = b.dataset.f;
+    if (!reader.hidden && !split()) leaveReader();
+    filters[kind] = filters[kind] === b.dataset.f ? "all" : b.dataset.f;  // повторное касание снимает фильтр
     renderPane(kind);
+    $(`#pane-${kind}`).scrollTop = 0; collapse(true);
+    const on = $(`.strip[data-kind="${kind}"] [aria-pressed="true"]`); if (on) on.scrollIntoView({ inline: "center", block: "nearest" });
   });
   $(".source-note", pane).addEventListener("click", (e) => {
     if (!e.target.closest("[data-show-all]")) return;
@@ -1167,19 +1044,47 @@ for (const kind of KINDS) {
 /* ---------- два раздела: смахивание влево-вправо и переключатель ---------- */
 const pager = $("#pager");
 const wide = () => matchMedia("(min-width: 100rem)").matches;
+const split = () => matchMedia("(min-width: 62rem)").matches;  // лента и статья рядом
+const topbar = $(".topbar"), row1 = $(".row1");
+// к другому разделу или источнику: прежнее место ленты возвращать не нужно
+function leaveReader() { feedScrolls = null; $("#back").click(); }
+function layout() {
+  const cs = document.documentElement.style;
+  cs.setProperty("--hh", topbar.offsetHeight + "px");
+  cs.setProperty("--r1", split() ? "0px" : row1.offsetHeight + "px");
+  moveDot(); collapse(false);
+}
+// строка бренда уезжает вместе с лентой; в статье её нет
+function collapse(ease) {
+  const st = $(`#pane-${current}`).scrollTop, h = row1.offsetHeight || 60;
+  const k = split() ? 0 : !reader.hidden ? 1 : Math.min(1, Math.max(0, st / h));
+  topbar.classList.toggle("ease", !!ease);
+  topbar.style.setProperty("--k", k);
+}
+// точка под разделом следует за пальцем при смахивании
+function moveDot() {
+  const p = pager.clientWidth ? pager.scrollLeft / pager.clientWidth : 0, tabs = $$(".tabs button");
+  const c = tabs.map((t) => t.offsetLeft + t.offsetWidth / 2), i = Math.max(0, Math.min(3, Math.floor(p))), f = Math.max(0, p - i);
+  $("#dot").style.transform = `translateX(${c[i] + ((c[i + 1] ?? c[i]) - c[i]) * f}px) scaleX(${1 + 3 * Math.sin(Math.PI * Math.min(1, f))})`;
+}
+$$(".pane").forEach((p) => p.addEventListener("scroll", () => { if (p.dataset.kind === current) collapse(false); }, { passive: true }));
+new ResizeObserver(layout).observe(topbar);
 function markTab(kind) {
   current = kind;
   store.set("aid.kind", kind);
   KINDS.forEach((k) => $(`#tab-${k}`).setAttribute("aria-selected", String(k === kind)));
+  $$(".strip").forEach((s) => s.classList.toggle("on", s.dataset.kind === kind));
+  if (FEED) collapse(true);
 }
 function goTo(kind, smooth = true) {
   markTab(kind);
   if (wide()) return;
   pager.scrollTo({ left: KINDS.indexOf(kind) * pager.clientWidth, behavior: smooth ? "smooth" : "auto" });
 }
-$$(".topbar .seg button").forEach((b) => b.addEventListener("click", () => goTo(b.dataset.kind)));
+$$(".tabs button").forEach((b) => b.addEventListener("click", () => { if (!reader.hidden && !split()) leaveReader(); goTo(b.dataset.kind); }));
 let scrollRaf = 0;
 pager.addEventListener("scroll", () => {
+  moveDot();
   cancelAnimationFrame(scrollRaf);
   scrollRaf = requestAnimationFrame(() => {
     if (wide() || !pager.clientWidth) return;
@@ -1187,7 +1092,7 @@ pager.addEventListener("scroll", () => {
     if (k && k !== current) markTab(k);
   });
 }, { passive: true });
-addEventListener("resize", () => { if (!wide()) pager.scrollLeft = KINDS.indexOf(current) * pager.clientWidth; });
+addEventListener("resize", () => { layout(); if (!wide()) pager.scrollLeft = KINDS.indexOf(current) * pager.clientWidth; });
 
 /* к началу: касание заголовка, пустого места в шапке или строки состояния iOS */
 function scrollToTop() {
@@ -1210,7 +1115,7 @@ function glideToTop(el) {
   requestAnimationFrame(step);
 }
 $("#to-top").addEventListener("click", scrollToTop);
-$(".topbar").addEventListener("click", (e) => { if (e.target.closest(".topbar-row, .status") && !e.target.closest("button")) scrollToTop(); });
+row1.addEventListener("click", (e) => { if (!e.target.closest("button")) scrollToTop(); });
 let statusTapArmed = false;
 const IOS = document.documentElement.classList.contains("ios");
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";  // прокрутку при «назад» ведёт сама страница
@@ -1343,32 +1248,41 @@ function openReader(id, push) {
   $("#orig").href = it.url;
   const isBrief = it.full === "plain";  // сводка дня: свой текст сервера, оригинала нет
   $("#orig").hidden = isBrief;
+  reader.classList.toggle("brief", isBrief);
+  $("#bar-rate").innerHTML = rateButtons(it.id);
+  $$(".filters .here").forEach((x) => x.classList.remove("here"));
+  const chip = $(`.filters button[data-f="${CSS.escape(it.source)}"]`); if (chip) { chip.classList.add("here"); if (!split()) chip.scrollIntoView({ inline: "center", block: "nearest" }); }
+  $$(".entry.is-open").forEach((x) => x.classList.remove("is-open"));
+  $$(`.entry[data-id="${CSS.escape(id)}"]`).forEach((x) => x.classList.add("is-open"));
   docEl.innerHTML = `
-    <div class="doc-source">${tile(s)}<div>${isBrief
+    <div class="doc-source">${tile(s, "sm")}<div>${isBrief
       ? `<b>${esc(s ? s.name : "Сводка дня")}</b>${esc(s ? s.author : "")}`
       : it.net
       ? `<b>${esc(it.who || it.handle)}</b>${esc(`${it.who ? it.handle + ", " : ""}пост в ${NET_RU[it.net] || it.net}`)}`
       : `<b>${esc(it.via || (s ? s.name : it.source))}</b>${esc(it.via ? `найдено в подборке ${s ? s.name : it.source}` : s ? s.author : "")}`}</div></div>
     <h1 class="doc-title" id="doc-title">${esc(it.title_ru)}</h1>
-    <p class="doc-meta">${it.net || isBrief ? fmtDate(it.published) : `${fmtDate(it.published)}, ${readingTime(it.words_en)}<br>Оригинал: <i>${esc(it.title_en)}</i>`}</p>
+    <p class="doc-meta">${it.net || isBrief ? fmtDate(it.published) : `${fmtDate(it.published)}, ${readingTime(it.words_en)}<br>Оригинал: <a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${esc(it.title_en)}</a>`}</p>
     <p class="lead">${esc(it.abstract)}</p>
     ${it.audio ? `<audio controls preload="none" src="${esc(it.audio)}"></audio>` : ""}
     <div id="full"></div>
-    <div class="doc-rate"><p>${isBrief ? "Как вам эта сводка?" : `Как вам этот ${it.net ? "пост" : "текст"}?`}</p>${rateButtons(it.id)}</div>
     ${isBrief ? `<p class="doc-end">Сводку пишет ИИ по официальным спискам изменений компаний, сводке AINews и всему, что дайджест отобрал за сутки; источники — по ссылкам в пунктах.<span id="engine-line"></span></p>` : `<p class="doc-end">${it.net ? "Пост" : "Текст"}: <a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${it.net ? esc(sourceLabel(it, s))
       : it.via ? esc(it.via) : `${esc(s ? s.author : "автор")}, ${esc(s ? s.name : "")}`}</a>.<span id="engine-line"></span></p>`}`;
-  if (push) history.pushState({ id }, "", "#/p/" + id);
+  // рядом со списком (планшет, компьютер) следующая статья заменяет открытую: «Назад» закрывает, а не листает прочитанное
+  if (push && reader.hidden) history.pushState({ id }, "", "#/p/" + id);
+  else if (push) history.replaceState(history.state && history.state.id ? { id } : null, "", "#/p/" + id);
   if (reader.hidden) feedScrolls = $$(".pane").map((p) => p.scrollTop);
   document.body.classList.add("reading");
   reader.hidden = false;
   reader.scrollTop = 0;
-  $("#back").focus({ preventScroll: true });
+  if (split() && !wide()) pager.scrollLeft = KINDS.indexOf(current) * pager.clientWidth;
+  collapse(true); drawProgress();
+  reader.focus({ preventScroll: true });
   document.title = it.title_ru + " — Дайджест ИИ";
   startReading(id);
   renderFull(it);
   if (!store.get("aid.hint.aa")) {
     store.set("aid.hint.aa", "1");
-    setTimeout(() => toast("Фон, шрифт и размер — кнопка «Аа» вверху"), 600);
+    setTimeout(() => toast("Фон, шрифт и размер — кнопка «Аа» внизу"), 600);
   }
 }
 
@@ -1380,14 +1294,19 @@ function closeReader() {
   reader.hidden = true;
   closeSheet($("#sheet-aa"));
   document.body.classList.remove("reading");
+  $$(".filters .here").forEach((x) => x.classList.remove("here"));
+  $$(".entry.is-open").forEach((x) => x.classList.remove("is-open"));
+  if (!wide()) pager.scrollLeft = KINDS.indexOf(current) * pager.clientWidth;
+  collapse(true);
   document.title = "Дайджест ИИ";
   // лента под статьёй должна остаться там, где её оставили: что бы ни сдвинуло её за это время, возвращаем
-  if (feedScrolls) $$(".pane").forEach((p, i) => { if (p.scrollTop !== feedScrolls[i]) p.scrollTop = feedScrolls[i]; });
+  if (feedScrolls && !split()) $$(".pane").forEach((p, i) => { if (p.scrollTop !== feedScrolls[i]) p.scrollTop = feedScrolls[i]; });
   feedScrolls = null;
   if (lastOpener) lastOpener.focus({ preventScroll: true });
 }
+function drawProgress() { const m = reader.scrollHeight - reader.clientHeight; $("#progress").style.transform = `scaleX(${m > 0 ? Math.min(1, reader.scrollTop / m) : 0})`; }
 let progressRaf = 0;
-reader.addEventListener("scroll", () => { cancelAnimationFrame(progressRaf); progressRaf = requestAnimationFrame(trackProgress); }, { passive: true });
+reader.addEventListener("scroll", () => { cancelAnimationFrame(progressRaf); progressRaf = requestAnimationFrame(trackProgress); drawProgress(); }, { passive: true });
 
 const ENGINE_LABEL = { openai: "OpenAI", gemini: "Gemini", claude: "Claude" };
 // «claude-sonnet-5-5» → «Claude Sonnet», «gemini-3.1-pro-preview» → «Gemini Pro», «gpt-6-astra» → «GPT-6 Astra»
@@ -1784,11 +1703,12 @@ function renderOfflineStatus() {
   }
   el.className = "";
   const t = offlineInfo.translations, i = offlineInfo.imagesSaved ?? offlineInfo.images;
-  if (!t) { el.textContent = ""; return; }
+  el.textContent = "";  // сколько сохранено — в настройках, чтобы шапка оставалась короткой
+  if (!t) return;
   let text = `Без сети: ${t} ${plural(t, "перевод", "перевода", "переводов")}`;
   if (i) text += ` и ${i} ${plural(i, "иллюстрация", "иллюстрации", "иллюстраций")}`;
   else if (!cryptoKey) text += " (иллюстрации — после ввода пароля)";
-  el.textContent = text + ".";
+  $("#offline-info").textContent = text + ".";
 }
 
 async function syncOffline() {

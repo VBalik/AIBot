@@ -38,8 +38,8 @@ with sync_playwright() as p:
     page.goto(URL)
     page.wait_for_selector(".entry")
     page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=15000)
-    page.wait_for_function("document.getElementById('offline-status').textContent.includes('2 перевода')", timeout=15000)
-    print("онлайн:", page.inner_text("#offline-status"))
+    page.wait_for_function("document.getElementById('offline-info').textContent.includes('2 перевода')", timeout=15000)
+    print("онлайн:", page.text_content("#offline-info"))
 
     # 2. Ввод пароля → страница находит иллюстрации в переводах, SW их докачивает
     page.click('.entry a:has-text("Import AI 481")')
@@ -47,8 +47,8 @@ with sync_playwright() as p:
     page.click("#unlock button")
     page.wait_for_selector(".prose")
     page.click("#back")
-    page.wait_for_function("/и \\d+ иллюстрац/.test(document.getElementById('offline-status').textContent)", timeout=15000)
-    print("после пароля:", page.inner_text("#offline-status"))
+    page.wait_for_function("/и \\d+ иллюстрац/.test(document.getElementById('offline-info').textContent)", timeout=15000)
+    print("после пароля:", page.text_content("#offline-info"))
     cached = page.evaluate("""async () => {
         const out = {};
         for (const k of await caches.keys()) out[k] = (await (await caches.open(k)).keys()).map(r => r.url);
