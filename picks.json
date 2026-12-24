@@ -1,0 +1,192 @@
+{
+ "at": "2026-12-24T15:58:44Z",
+ "posts": [
+  {
+   "url": "https://x.com/elonmusk/status/2136006621939810703",
+   "handle": "elonmusk",
+   "name": "Elon Musk",
+   "likes": 4157,
+   "replies": 1181,
+   "reposts": 466,
+   "quotes": 123,
+   "views": 2155618,
+   "why": "Глава xAI цитирует пост о Grok Bot для сложных задач"
+  },
+  {
+   "url": "https://x.com/alexandr_wang/status/2135950184710574230",
+   "handle": "alexandr_wang",
+   "name": "Alexandr Wang",
+   "likes": 4496,
+   "replies": 402,
+   "reposts": 224,
+   "quotes": 95,
+   "views": 240391,
+   "why": "Руководитель Meta AI о праздничных запусках Muse"
+  },
+  {
+   "url": "https://x.com/gdb/status/2136006809534206275",
+   "handle": "gdb",
+   "name": "Greg Brockman",
+   "likes": 2316,
+   "replies": 298,
+   "reposts": 62,
+   "quotes": 33,
+   "views": 131178,
+   "why": "Президент OpenAI собрал tower-defense игру через Codex"
+  },
+  {
+   "url": "https://x.com/venturetwins/status/2135981447014215918",
+   "handle": "venturetwins",
+   "name": "Justine Moore",
+   "likes": 2236,
+   "replies": 43,
+   "reposts": 158,
+   "quotes": 10,
+   "views": 44796,
+   "why": "Аналитик a16z о сюжете с агентом OpenAI и свадьбой"
+  },
+  {
+   "url": "https://x.com/jeremyphoward/status/2135975197568319502",
+   "handle": "jeremyphoward",
+   "name": "Jeremy Howard",
+   "likes": 1296,
+   "replies": 88,
+   "reposts": 52,
+   "quotes": 13,
+   "views": 45984,
+   "why": "Инженер fast.ai: Opus 5.6 советует сменить модель"
+  },
+  {
+   "url": "https://x.com/gdb/status/2135980731465961951",
+   "handle": "gdb",
+   "name": "Greg Brockman",
+   "likes": 1170,
+   "replies": 121,
+   "reposts": 55,
+   "quotes": 16,
+   "views": 58353,
+   "why": "Брокман о генерации звука в ChatGPT и Codex"
+  },
+  {
+   "url": "https://x.com/AravSrinivas/status/2135958710250066183",
+   "handle": "AravSrinivas",
+   "name": "Aravind Srinivas",
+   "likes": 1278,
+   "replies": 38,
+   "reposts": 41,
+   "quotes": 4,
+   "views": 33836,
+   "why": "Глава Perplexity: вирусный ролик не является ИИ"
+  },
+  {
+   "url": "https://x.com/alexandr_wang/status/2136038619253227884",
+   "handle": "alexandr_wang",
+   "name": "Alexandr Wang",
+   "likes": 554,
+   "replies": 70,
+   "reposts": 27,
+   "quotes": 8,
+   "views": 37706,
+   "why": "Ванг показывает монтаж через Muse Video 2"
+  },
+  {
+   "url": "https://x.com/kevinroose/status/2136007689365000332",
+   "handle": "kevinroose",
+   "name": "Kevin Roose",
+   "likes": 514,
+   "replies": 55,
+   "reposts": 78,
+   "quotes": 12,
+   "views": 41037,
+   "why": "Журналист NYT об оргсхемах агентных ансамблей Anthropic"
+  },
+  {
+   "url": "https://x.com/rasbt/status/2136103602318148023",
+   "handle": "rasbt",
+   "name": "Sebastian Raschka",
+   "likes": 415,
+   "replies": 57,
+   "reposts": 35,
+   "quotes": 7,
+   "views": 13792,
+   "why": "Инженер сравнивает три локальные open-weight LLM"
+  },
+  {
+   "url": "https://x.com/timnitGebru/status/2135952607042847079",
+   "handle": "timnitGebru",
+   "name": "Timnit Gebru",
+   "likes": 398,
+   "replies": 9,
+   "reposts": 78,
+   "quotes": 3,
+   "views": 8767,
+   "why": "Критик ИИ о поддержке Pangram со стороны анти-ИИ аудитории"
+  },
+  {
+   "url": "https://x.com/dhh/status/2136112455491481601",
+   "handle": "dhh",
+   "name": "David Heinemeier Hansson",
+   "likes": 297,
+   "replies": 81,
+   "reposts": 4,
+   "quotes": 5,
+   "views": 18232,
+   "why": "Инженер о темпе ИИ-бота при ревью пулл-реквестов"
+  },
+  {
+   "url": "https://x.com/emollick/status/2135959094016262246",
+   "handle": "emollick",
+   "name": "Ethan Mollick",
+   "likes": 205,
+   "replies": 39,
+   "reposts": 10,
+   "quotes": 0,
+   "views": 19533,
+   "why": "Аналитик ИИ о отчёте EIM-1 и агентных системах"
+  },
+  {
+   "url": "https://x.com/bindureddy/status/2136084011076423792",
+   "handle": "bindureddy",
+   "name": "Bindu Reddy",
+   "likes": 101,
+   "replies": 44,
+   "reposts": 10,
+   "quotes": 3,
+   "views": 3804,
+   "why": "Основатель Abacus.AI критикует регулирование от frontier-лабораторий"
+  },
+  {
+   "url": "https://x.com/bindureddy/status/2135971260924633298",
+   "handle": "bindureddy",
+   "name": "Bindu Reddy",
+   "likes": 87,
+   "replies": 59,
+   "reposts": 5,
+   "quotes": 3,
+   "views": 8295,
+   "why": "Редди о смешивании специализированных ИИ-агентов по задачам"
+  },
+  {
+   "url": "https://x.com/sriramk/status/2136011385964499169",
+   "handle": "sriramk",
+   "name": "Sriram Krishnan",
+   "likes": 84,
+   "replies": 29,
+   "reposts": 7,
+   "quotes": 2,
+   "views": 10539,
+   "why": "Аналитик об LLM-харнессах, способных менять себя"
+  },
+  {
+   "url": "https://x.com/hardmaru/status/2136030548590207327",
+   "handle": "hardmaru",
+   "name": "David Ha",
+   "likes": 33,
+   "replies": 12,
+   "reposts": 4,
+   "quotes": 2,
+   "views": 8462,
+   "why": "Исследователь Sakana о TTS и японских кандзи"
+  }
+ ]
+}
