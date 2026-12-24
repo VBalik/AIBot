@@ -64,7 +64,7 @@ TWEETS = {
     "106": ("Sam Altman", "The next decade of AI will look nothing like the last one; "),
     "104": ("Andrej Karpathy", "Agents are the new IDE, and most people have not noticed yet. "),
     "103": ("Artificial Analysis", "Qwen4 scores 25 on our Intelligence Index. "),
-    "102": ("Sebastian Raschka", "Gated DeltaNet in 30 of 40 layers. "),
+    "102": ("Sebastian Raschka", "Gated DeltaNet in 30 of 40 layers, and three more things about it… "),  # длинный: X обрезал
     "108": ("Yann LeCun", "Regulation like this would only entrench incumbents and kill open models. "),
 }
 
@@ -206,7 +206,8 @@ class FakeWriter:
         return (6 if "Qwen4-35B" in post.text else 8), "тест"  # 6 — анонс: ниже порога раздела 7
 
     def abstract(self, post):
-        return {"title_ru": "Заголовок: " + post.feed["name"], "abstract_ru": "Пересказ своими словами."}
+        cut = " (начало)" if post.meta.get("cut") else ""
+        return {"title_ru": "Заголовок: " + post.feed["name"], "abstract_ru": "Пересказ своими словами." + cut}
 
     def translate(self, post):
         assert post.text
@@ -286,7 +287,20 @@ def check_run():
     assert "Scaling has hit a wall" not in public
     assert set(data.state["social"]["x"]) == {"https://www.latent.space/p/ainews-qwen4"}  # старый выпуск не разобран
     blob = json.loads((data.root / "full" / f"{k['id']}.json").read_text())
-    assert "Перевод поста" in vault.decrypt_json(blob)["html"]
+    assert "Перевод поста" in vault.decrypt_json(blob)["html"] and "Целиком" not in vault.decrypt_json(blob)["html"]
+    # длинный пост X обрезан («…» и ссылка t.co): пересказ знает об этом, перевод честно назван началом
+    r = items["https://x.com/rasbt/status/102"]
+    assert r["cut"] is True and k["cut"] is False and r["abstract"].endswith("(начало)"), r
+    rhtml = vault.decrypt_json(json.loads((data.root / "full" / f"{r['id']}.json").read_text()))["html"]
+    assert "Это начало длинного поста" in rhtml and 'href="https://x.com/rasbt/status/102"' in rhtml, rhtml
+    got = social.oembed_post(fake_get, "https://x.com/rasbt/status/102")
+    assert got["cut"] and "t.co/abc" not in got["html"], got
+    # пост, показанный до проверки обрезки, переписывается: новый пересказ и перевод с пометкой
+    d3 = make_data()
+    d3.items = {r["id"]: {**{x: v for x, v in r.items() if x != "cut"}, "abstract": "старый пересказ обрывка"}}
+    build.run(cfg, d3, FakeWriter(), vault, fetch=no_fetch, social_get=fake_get)
+    r3 = d3.items[r["id"]]
+    assert r3["cut"] is True and r3["abstract"].endswith("(начало)") and r3["full"] == "ok", r3
 
     # второй прогон: выпуск не разбирается заново, новые посты не оцениваются, текст X не запрашивается
     GETS.clear()

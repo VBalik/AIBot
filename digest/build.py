@@ -796,6 +796,9 @@ class Writer:
                 f"{'(Это только бесплатное начало платного поста.)' if post.paywalled else ''}\n\n"
                 f"Текст:\n{post.text[:100000]}")
         if post.feed.get("kind") == "social":  # пост в соцсети: короткий пересказ своими словами
+            if post.meta.get("cut"):
+                user += ("\n\n(Пост длинный, X отдал только его начало. Перескажи то, что есть, как законченную мысль; "
+                         "не упоминай фрагмент, обрыв или то, чего в тексте нет.)")
             out = self.llm.structured("abstract", ABSTRACT_SYSTEM + "\n\n" + SOCIAL_ABSTRACT_HINT,
                                       SOCIAL_ABSTRACT_TOOL, user, 800)
         else:
@@ -1074,6 +1077,7 @@ def _x_loader(soc: "socialmod.Social", post: Post):
         got = socialmod.oembed_post(soc.get, post.url)
         if not got:
             return ""
+        post.meta["cut"] = bool(got.get("cut"))  # X отдал только начало длинного поста
         if got["who"]:
             post.meta["who"] = got["who"]
             post.feed = {**post.feed, "name": f"X, {got['who']} ({post.meta['handle']})"}
@@ -1206,6 +1210,30 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
             log.info("Пост больше не считается платным: %s → %s", post.title, it["full"])
             data.save()
 
+    # 1в. Посты X, показанные до 24.12.2026: проверить, не обрезал ли их X, и если да — переписать
+    # абстракт и перевод (раньше модель переводила обрывок как целый пост)
+    for it in list(data.items.values()):
+        if it.get("net") != "x" or "cut" in it or it["full"] not in ("ok", "pending"):
+            continue
+        post = live.get(it["id"])
+        if post is None or not post.loader:
+            continue
+        complete_post(post, article)
+        if not post.html:
+            continue  # X не ответил — проверим в следующий раз
+        it["cut"] = bool(post.meta.get("cut"))
+        if not it["cut"]:
+            data.save()
+            continue
+        try:
+            fresh = writer.abstract(post)
+            it["title_ru"], it["abstract"] = fresh["title_ru"], fresh["abstract_ru"]
+            it["full"] = "pending"  # переведём заново, с пометкой «начало длинного поста»
+        except Exception as exc:  # noqa: BLE001
+            log.warning("Не удалось обновить абстракт обрезанного поста «%s»: %s", post.title, exc)
+        log.info("Пост X обрезан, абстракт и перевод переписываются: %s", post.url)
+        data.save()
+
     # 2. Полные переводы: сначала самые свежие
     pending = sorted((it for it in data.items.values() if it["full"] == "pending"),
                      key=lambda it: it["published"], reverse=True)
@@ -1234,6 +1262,10 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
                 it["full"] = "error"
             data.save()
             continue
+        if post.meta.get("cut"):  # X отдал только начало поста: так и сказать, а не выдавать отрывок за целое
+            it["cut"] = True
+            html_ru += (f'<p><em>Это начало длинного поста: X отдаёт сторонним сайтам только его. '
+                        f'<a href="{post.url}">Целиком — в X</a>.</em></p>')
         _save_translation(data, vault, it, writer, html_ru)
         it["full"] = "ok"
         it["engine"] = writer.llm.name
