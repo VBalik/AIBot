@@ -149,10 +149,23 @@ def oembed_post(get, url: str) -> dict | None:
     for tag in p.find_all(True):
         if tag.name not in ("a", "br"):
             tag.unwrap()
+    cut = _cut_tail(p)
     body = p.decode_contents().strip()
     if not BeautifulSoup(body, "html.parser").get_text(strip=True):
         return None
-    return {"html": f"<p>{body}</p>", "who": (data.get("author_name") or "").strip()}
+    return {"html": f"<p>{body}</p>", "who": (data.get("author_name") or "").strip(), "cut": cut}
+
+
+def _cut_tail(p) -> bool:
+    """Длинный пост X отдаёт обрезанным: текст кончается «…», за ним ссылка t.co на сам пост.
+    Ссылку убираем (она ведёт на оригинал, а он и так рядом) и сообщаем, что пост неполный."""
+    links = p.find_all("a")
+    last = links[-1] if links else None
+    if last is not None and "t.co/" in last.get("href", "") and not (last.next_sibling or "").strip() \
+            and str(last.previous_sibling or "").rstrip().endswith(("…", "...")):
+        last.decompose()
+    text = p.get_text(" ", strip=True)
+    return text.endswith(("…", "..."))
 
 
 # ---------------------------------------------------------------------------
