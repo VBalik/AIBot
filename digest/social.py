@@ -256,7 +256,7 @@ class Social:
 
     # --- X через Grok (выборка с Mac Валерия, 21.12.2026) ----------------------
     def grok_candidates(self, feed: dict, picks: dict | None, since: datetime) -> list[tuple[datetime, dict]]:
-        """Посты из выборки Grok (picks.json в ветке grok репозитория AIBot; его раз в 4 часа пишет
+        """Посты из выборки Grok (picks.json в ветке grok репозитория AIBot; его дважды в день пишет
         Grok Build на Mac Валерия): {at, posts: [{url, handle, name, likes, replies, reposts, quotes, why}]}.
         Grok сам отбирает самые обсуждаемые посты авторитетных людей; здесь — проверка ссылок, без аккаунтов
         компаний и без постов, которые уже пришли из сводки AINews. Текст поста сервер потом берёт у самого X
