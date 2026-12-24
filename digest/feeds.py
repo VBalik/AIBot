@@ -276,6 +276,7 @@ SOCIAL = [
         "authorities": X_AUTHORITIES,  # только посты авторитетных людей (21.12.2026)
         "orgs": X_ORGS,
         "min_issues": 4,           # кого AINews цитировала в 4+ выпусках за 14 дней — тоже авторитет
+        "grok_per_issue": 25,      # из одной выборки Grok (раз в 3 часа) модель оценивает до 25 постов
         "score_hint": SOCIAL_SCORE_HINT,
         "symbol": "X",
         "name": "X",

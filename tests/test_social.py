@@ -65,6 +65,7 @@ TWEETS = {
     "104": ("Andrej Karpathy", "Agents are the new IDE, and most people have not noticed yet. "),
     "103": ("Artificial Analysis", "Qwen4 scores 25 on our Intelligence Index. "),
     "102": ("Sebastian Raschka", "Gated DeltaNet in 30 of 40 layers. "),
+    "108": ("Yann LeCun", "Regulation like this would only entrench incumbents and kill open models. "),
 }
 
 
@@ -360,6 +361,62 @@ def check_author_limit_and_discovery():
     BSKY["emollick.bsky.social"].pop()
 
 
+def check_grok():
+    # выборка Grok: свежая — берётся; компании, уже пришедшее из AINews, кривые ссылки и повторы — нет
+    cfg = build.Config(password="p", lookback_days=10, max_translations_per_run=1, compare_provider="off", compare_model="off")
+    data = make_data()
+    vault = build.Vault("p", None, 1000)
+    picks = {"at": build._iso(NOW - timedelta(hours=1)), "posts": [
+        {"url": "https://x.com/ylecun/status/108", "handle": "ylecun", "likes": 3193, "replies": 73, "reposts": 570,
+         "quotes": 29, "why": "LeCun против регулирования"},
+        {"url": "https://x.com/ylecun/status/108?s=20", "handle": "ylecun"},          # повтор
+        {"url": "https://x.com/OpenAI/status/109", "handle": "OpenAI", "likes": 35000},  # компания (в orgs)
+        {"url": "https://x.com/karpathy/status/104", "handle": "karpathy"},           # уже есть в AINews
+        {"url": "https://twitter.com/i/web/status/abc", "handle": "x"},               # не ссылка на пост
+        {"url": "https://x.com/ghost/status/110", "handle": "ghost", "likes": "много"},  # выдуманная: X не отдаст текст
+    ]}
+    for f in data.sources.active():
+        if f["id"] == "xposts":
+            f["orgs"] = ["ArtificialAnlys", "OpenAI"]
+    w = FakeWriter()
+    build.run(cfg, data, w, vault, fetch=no_fetch, social_get=fake_get, grok=picks)
+    grok_scored = [u for u in w.scored if u.rsplit("/", 1)[-1] in ("108", "109", "110")]
+    assert grok_scored == ["https://x.com/ylecun/status/108"], w.scored
+    lecun = next(it for it in data.items.values() if it["url"] == "https://x.com/ylecun/status/108")
+    assert lecun["who"] == "Yann LeCun" and lecun["found"] == "grok" and lecun["eng"] == 3193 + 1140 + 87 + 146, lecun
+    assert "Regulation like this" not in json.dumps(data.state) + json.dumps(list(data.items.values()))
+    assert sum(1 for p in data.state["posts"].values() if p.get("status") == "no_text" and "ghost" in p["title"]) == 1
+    # большая выборка: из одной выборки Grok модель смотрит до 25 постов (у сводки AINews — до 10)
+    for n in range(200, 230):
+        TWEETS[str(n)] = (f"Author {n}", f"Opinion number {n} about where AI is going next year. ")
+    big = {"at": build._iso(NOW - timedelta(minutes=30)),
+           "posts": [{"url": f"https://x.com/author{n}/status/{n}", "likes": 100} for n in range(200, 230)]}
+    w3 = FakeWriter()
+    build.run(build.Config(password="p", lookback_days=10, max_translations_per_run=1, compare_provider="off",
+                           compare_model="off", sections_force=True), data, w3, vault, fetch=no_fetch,
+              social_get=fake_get, grok=big)
+    assert len([u for u in w3.scored if "/author" in u]) == 25, len(w3.scored)
+    for n in range(200, 230):
+        del TWEETS[str(n)]
+    # устаревшая выборка (старше окна раздела) не читается
+    soc = social.Social({"x": {}}, get=fake_get)
+    old = {**picks, "at": build._iso(NOW - timedelta(days=5))}
+    assert soc.grok_candidates({"orgs": []}, old, NOW - timedelta(days=3)) == []
+    assert soc.grok_candidates({"orgs": []}, None, NOW) == [] and soc.grok_candidates({}, {"at": "x"}, NOW) == []
+
+    # файл выборки — из ветки grok; нет файла — None
+    import httpx
+    url = "https://raw.githubusercontent.com/VBalik/AIBot/grok/picks.json"
+
+    def get(u):
+        if u == url:
+            return json.dumps(picks)
+        raise httpx.HTTPStatusError("404", request=httpx.Request("GET", u), response=httpx.Response(404))
+    assert social.load_picks(url, get) == picks
+    assert social.load_picks(url + ".none", get) is None
+    assert build.GROK_PICKS_URL == url
+
+
 def check_review_kinds():
     # пересмотр источников не ломается на разделе «Мнения» и не трогает его
     assert review.KIND_RU["social"] == "мнения"
@@ -372,5 +429,6 @@ if __name__ == "__main__":
     check_run()
     check_authorities_and_authors()
     check_author_limit_and_discovery()
+    check_grok()
     check_review_kinds()
     print("МНЕНИЯ (X ЧЕРЕЗ AINEWS И BLUESKY): ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ")
