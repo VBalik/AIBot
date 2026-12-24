@@ -105,7 +105,24 @@ BSKY = {
         bsky_post("garymarcus.bsky.social", "g5", "Old post from last week that is long enough to be considered by the filter.",
                   hours=24 * 7, likes=5000),
     ],
+    "tedunderwood.com": [
+        # репост Мелани Митчелл и цитата Чоллета: так находятся новые авторы
+        {**bsky_post("melaniemitchell.bsky.social", "m1", "Reposted thought on abstraction and analogy in AI systems.",
+                     hours=10, likes=50), "reason": {"$type": "app.bsky.feed.defs#reasonRepost"}},
+        {"post": {**bsky_post("tedunderwood.com", "t1", "Quote with a short comment.", hours=10, likes=1)["post"],
+                  "embed": {"$type": "app.bsky.embed.record#view",
+                            "record": {"author": {"handle": "fchollet.bsky.social"}}}}},
+        {**bsky_post("lowfollowers.bsky.social", "l1", "Reposted post by a small account about AI.", hours=10),
+         "reason": {"$type": "app.bsky.feed.defs#reasonRepost"}},
+    ],
     "emollick.bsky.social": [
+        {**bsky_post("melaniemitchell.bsky.social", "m1", "Reposted thought on abstraction and analogy in AI systems.",
+                     hours=10, likes=50), "reason": {"$type": "app.bsky.feed.defs#reasonRepost"}},
+        {"post": {**bsky_post("emollick.bsky.social", "q1", "Quote", hours=10)["post"],
+                  "embed": {"$type": "app.bsky.embed.recordWithMedia#view",
+                            "record": {"record": {"author": {"handle": "fchollet.bsky.social"}}}}}},
+        {**bsky_post("lowfollowers.bsky.social", "l1", "Reposted post by a small account about AI.", hours=10),
+         "reason": {"$type": "app.bsky.feed.defs#reasonRepost"}},
         # второй пост того же дня — меньше реакций: от автора за день берётся один
         bsky_post("emollick.bsky.social", "e2", "Another long thought about AI in education and work, posted the same day.",
                   hours=8, likes=150, name="Ethan Mollick"),
@@ -116,10 +133,20 @@ BSKY = {
     ],
 }
 GETS = []
+PROFILES = {
+    "melaniemitchell.bsky.social": {"followersCount": 27000, "displayName": "Melanie Mitchell",
+                                    "description": "Professor at Santa Fe Institute. AI, cognitive science."},
+    "fchollet.bsky.social": {"followersCount": 90000, "displayName": "François Chollet",
+                             "description": "Deep learning, ARC Prize."},
+    "lowfollowers.bsky.social": {"followersCount": 300, "displayName": "Small", "description": "AI fan"},
+}
 
 
 def fake_get(url: str) -> str:
     GETS.append(url)
+    if "getProfiles" in url:
+        actors = [unquote(x.split("=", 1)[1]) for x in url.split("?", 1)[1].split("&")]
+        return json.dumps({"profiles": [{"handle": h, **PROFILES[h]} for h in actors if h in PROFILES]})
     if url == "https://www.latent.space/feed":
         return latent_feed()
     if url.startswith(social.OEMBED):
@@ -136,7 +163,10 @@ def check_parse():
     tw = social.parse_recap(RECAP)
     # Top tweets по реакциям (1.2M > 27.7K > 900), затем процитированные несколько раз (karpathy 3, rasbt 2);
     # один раз упомянутые и ссылки из раздела Reddit — нет; метки utm срезаны
-    assert [t["h"] for t in tw] == ["sama", "Alibaba_Qwen", "deleted", "karpathy", "rasbt", "ArtificialAnlys"], tw
+    # с 21.12.2026 и один раз упомянутые (в конце): кто из авторов годится, решает список авторитетов
+    assert [t["h"] for t in tw] == ["sama", "Alibaba_Qwen", "deleted", "karpathy", "rasbt", "ArtificialAnlys", "someone"], tw
+    assert social.recap_authors(RECAP) == {"sama": 1, "alibaba_qwen": 2, "deleted": 1, "karpathy": 3, "rasbt": 2,
+                                           "artificialanlys": 2, "someone": 1}
     assert tw[0] == {"u": "https://x.com/sama/status/106", "h": "sama", "n": 1, "e": 1200000, "t": "Altman on the next decade"}
     assert tw[1]["e"] == 27700 and tw[1]["n"] == 2 and tw[3]["n"] == 3 and tw[3]["t"] == ""
     assert social.parse_recap("<p>no recap</p>") == []
@@ -148,7 +178,7 @@ def check_parse():
     assert social.oembed_post(fake_get, "https://x.com/deleted/status/107") is None
 
     # ссылки Bluesky — по байтовым смещениям facets (в тексте кириллица), сокращённый адрес — полным
-    html = social.bsky_html(BSKY["emollick.bsky.social"][1]["post"]["record"])
+    html = social.bsky_html(BSKY["emollick.bsky.social"][-1]["post"]["record"])
     assert '<a href="https://example.com/long/path">example.com/l…</a>' in html, html
     assert html.startswith("<p>Модели рассуждений")
 
@@ -185,7 +215,12 @@ class FakeWriter:
 SEED = [f for f in feeds.SOCIAL]
 for f in SEED:
     if f["id"] == "bluesky":
-        f["accounts"] = ["garymarcus.bsky.social", "emollick.bsky.social", "gone.bsky.social"]
+        f["accounts"] = ["garymarcus.bsky.social", "emollick.bsky.social", "tedunderwood.com", "gone.bsky.social"]
+    if f["id"] == "xposts":
+        # в тесте: «deleted» — авторитет (проверка поста без текста), Qwen — тоже (анонс с оценкой 6),
+        # Artificial Analysis — аккаунт компании, «someone» — случайный автор
+        f["authorities"] = ["sama", "karpathy", "rasbt", "deleted", "Alibaba_Qwen", "ArtificialAnlys"]
+        f["orgs"] = ["ArtificialAnlys"]
 
 
 def make_data():
@@ -213,6 +248,8 @@ def check_run():
     assert stats["errors"] == 0, data.state["last_run"]
     items = {it["url"]: it for it in data.items.values()}
     # X: «deleted» без текста; AA (5) и анонс Qwen (6) ниже порога раздела 7; Альтман, Карпатый, Рашка — 8
+    # компании и случайные авторы до модели не доходят
+    assert not any("someone" in u or "ArtificialAnlys" in u for u in w.scored), w.scored
     x = sorted(u for u, it in items.items() if it["source"] == "xposts")
     assert x == ["https://x.com/karpathy/status/104", "https://x.com/rasbt/status/102", "https://x.com/sama/status/106"], x
     k = items["https://x.com/karpathy/status/104"]
@@ -259,6 +296,70 @@ def check_run():
     assert data.state["last_run"]["errors"] == [] and data.state["last_run"]["stats"]["new"] == 0
 
 
+def check_authorities_and_authors():
+    # X: авторитет — из списка или тот, кого AINews цитировала в 4+ выпусках за 14 дней; компании — никогда
+    feed = {"authorities": ["Karpathy"], "orgs": ["OpenAI"], "min_issues": 4}
+    st = {"x": {f"i{n}": {"d": "2026-12-20T00:00:00Z", "tw": [], "a": {"frequent": 1, "openai": 5}} for n in range(4)}}
+    st["x"]["i0"]["a"]["rare"] = 3  # много ссылок, но в одном выпуске
+    assert social.Social(st, get=fake_get).x_authorities(feed) == {"karpathy", "frequent"}
+    # старые выпуски без поля «a» — авторы из кандидатов
+    st2 = {"x": {f"i{n}": {"d": "2026-12-20T00:00:00Z", "tw": [{"h": "Someone", "n": 1}]} for n in range(4)}}
+    assert "someone" in social.Social(st2, get=fake_get).x_authorities(feed)
+
+    # лимит на автора: не чаще раза в 20 часов, не больше трёх за неделю, не больше трёх попыток модели за сутки
+    now = NOW
+    hist = {"@m": [(now - timedelta(hours=5), True)]}
+    assert build.author_busy(hist, "@M", now, now) == "gap"
+    assert build.author_busy(hist, "@m", now + timedelta(hours=21), now) is None
+    hist = {"@m": [(now - timedelta(days=d), True) for d in (1, 2, 3)]}
+    assert build.author_busy(hist, "@m", now, now) == "week"
+    hist = {"@m": [(now - timedelta(hours=h), False) for h in (1, 2, 3)]}
+    assert build.author_busy(hist, "@m", now, now) == "tries"
+    assert build.author_busy(hist, "@other", now, now) is None
+
+
+def check_author_limit_and_discovery():
+    cfg = build.Config(password="p", lookback_days=10, max_translations_per_run=1, compare_provider="off", compare_model="off",
+                       sections_force=True)  # каждый прогон — все разделы
+    data = make_data()
+    vault = build.Vault("p", None, 1000)
+    build.run(cfg, data, FakeWriter(), vault, fetch=no_fetch, social_get=fake_get)
+    # найдены новые авторы: Митчелл и Чоллета репостят/цитируют двое из списка; у маленького аккаунта мало подписчиков
+    bs = data.state["social"]["bsky"]
+    assert set(bs["auto"]) == {"melaniemitchell.bsky.social", "fchollet.bsky.social"}, bs["auto"]
+    assert bs["auto"]["fchollet.bsky.social"]["by"] == ["emollick.bsky.social", "tedunderwood.com"]
+    assert "lowfollowers.bsky.social" in bs["rejected"]
+    # в публичных данных — только ручки и числа
+    assert "abstraction and analogy" not in json.dumps(data.state)
+
+    # следующий прогон: новых авторов читают, профили раньше чем через сутки снова не запрашивают
+    BSKY["melaniemitchell.bsky.social"] = [
+        bsky_post("melaniemitchell.bsky.social", "mm1", "Analogy-making remains the core unsolved problem in AI, and here is why: models still fail on novel tasks.",
+                  hours=9, likes=300, name="Melanie Mitchell")]
+    # у Моллика новый, ещё более обсуждаемый пост через 2 часа после показанного — в раздел не идёт
+    BSKY["emollick.bsky.social"].append(
+        bsky_post("emollick.bsky.social", "e3", "A third long thought about AI agents in organisations, very popular.",
+                  hours=7, likes=900, name="Ethan Mollick"))
+    GETS.clear()
+    w = FakeWriter()
+    build.run(cfg, data, w, vault, fetch=no_fetch, social_get=fake_get)
+    assert any("melaniemitchell.bsky.social" in u for u in GETS if "getAuthorFeed" in u)
+    assert not any("getProfiles" in u for u in GETS), GETS
+    assert "https://bsky.app/profile/melaniemitchell.bsky.social/post/mm1" in w.scored, w.scored
+    assert not any("emollick" in u for u in w.scored), w.scored
+    shown = [it for it in data.items.values() if it.get("handle") == "@emollick.bsky.social"]
+    assert len(shown) == 1, shown
+    assert data.state["posts"][shown[0]["id"]]["handle"] == "@emollick.bsky.social"
+
+    # авто-автор без заметных постов месяц — выбывает
+    bs["auto"]["fchollet.bsky.social"]["added"] = "2026-01-01T00:00:00Z"
+    bs["auto"]["fchollet.bsky.social"].pop("good", None)
+    build.run(cfg, data, FakeWriter(), vault, fetch=no_fetch, social_get=fake_get)
+    assert "fchollet.bsky.social" not in bs["auto"] and "melaniemitchell.bsky.social" in bs["auto"]
+    del BSKY["melaniemitchell.bsky.social"]
+    BSKY["emollick.bsky.social"].pop()
+
+
 def check_review_kinds():
     # пересмотр источников не ломается на разделе «Мнения» и не трогает его
     assert review.KIND_RU["social"] == "мнения"
@@ -269,5 +370,7 @@ def check_review_kinds():
 if __name__ == "__main__":
     check_parse()
     check_run()
+    check_authorities_and_authors()
+    check_author_limit_and_discovery()
     check_review_kinds()
     print("МНЕНИЯ (X ЧЕРЕЗ AINEWS И BLUESKY): ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ")

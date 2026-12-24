@@ -37,7 +37,10 @@ UA = {"User-Agent": "Mozilla/5.0 (ai-digest; personal RSS reader)"}
 OEMBED = "https://publish.twitter.com/oembed?omit_script=1&dnt=true&url="
 BSKY = "https://public.api.bsky.app/xrpc/"
 KEEP_DAYS = 14
-MAX_PER_ISSUE_CANDIDATES = 16
+MAX_PER_ISSUE_CANDIDATES = 40   # кандидатов из выпуска; дальше их фильтрует список авторитетов (x_authorities)
+AUTO_CHECK_HOURS = 20           # Bluesky: новых авторов ищем не чаще раза в сутки
+AUTO_KEEP_DAYS = 30             # авто-автор без заметных постов за 30 дней выбывает
+CITE_DAYS = 14                  # окно, в котором считаются цитирования и упоминания
 STATUS_RE = re.compile(r"https?://(?:www\.)?(?:x|twitter)\.com/(\w{1,15})/status/(\d+)")
 ENGAGEMENT_RE = re.compile(r"[—–-]\s*([\d.,]+)\s*([KkMm]?)\s*$")
 
@@ -67,7 +70,27 @@ def _number(value: str, suffix: str) -> int:
 
 def parse_recap(content: str) -> list[dict]:
     """Кандидаты из раздела «AI Twitter Recap» выпуска AINews: [{u, h, n, e, t}] в порядке важности.
-    n — сколько раз сводка сослалась на пост, e — реакции из «Top tweets (by engagement)», t — подпись сводки."""
+    n — сколько раз сводка сослалась на пост, e — реакции из «Top tweets (by engagement)», t — подпись сводки.
+    Порядок: Top tweets по реакциям, затем процитированные несколько раз, затем остальные (по месту в сводке):
+    кто из авторов авторитетен, решает x_authorities, поэтому кандидатов берётся с запасом."""
+    items = _recap_stats(content)
+    top = sorted((s for s in items if s["e"]), key=lambda s: -s["e"])
+    cited = sorted((s for s in items if not s["e"] and s["n"] >= 2), key=lambda s: (-s["n"], s["i"]))
+    rest = [s for s in items if not s["e"] and s["n"] < 2]
+    return [{k: v for k, v in s.items() if k != "i"} for s in (top + cited + rest)[:MAX_PER_ISSUE_CANDIDATES]]
+
+
+def recap_authors(content: str) -> dict[str, int]:
+    """Все авторы постов, на которые сослалась сводка: {ник в нижнем регистре: число ссылок}.
+    По ним видно, кого в X обсуждают постоянно (x_authorities)."""
+    out: dict[str, int] = {}
+    for s in _recap_stats(content):
+        h = s["h"].lower()
+        out[h] = out.get(h, 0) + s["n"]
+    return out
+
+
+def _recap_stats(content: str) -> list[dict]:
     soup = BeautifulSoup(content or "", "html.parser")
     start = next((h for h in soup.find_all(["h1", "h2"]) if "twitter recap" in h.get_text().lower()), None)
     if start is None:
@@ -102,10 +125,7 @@ def parse_recap(content: str) -> list[dict]:
             label = el.get_text(" ", strip=True)
             if label and not label.startswith("@"):
                 s["t"] = label[:120]
-    items = list(stats.values())
-    top = sorted((s for s in items if s["e"]), key=lambda s: -s["e"])
-    cited = sorted((s for s in items if not s["e"] and s["n"] >= 2), key=lambda s: (-s["n"], s["i"]))
-    return [{k: v for k, v in s.items() if k != "i"} for s in (top + cited)[:MAX_PER_ISSUE_CANDIDATES]]
+    return list(stats.values())
 
 
 def oembed_post(get, url: str) -> dict | None:
@@ -166,7 +186,9 @@ def bsky_url(post: dict) -> str:
 
 
 def bsky_engagement(post: dict) -> int:
-    return int(post.get("likeCount") or 0) + 2 * int(post.get("repostCount") or 0) + 3 * int(post.get("quoteCount") or 0)
+    """Насколько пост обсуждают: лайки + 2 × репосты + 3 × цитаты + 2 × ответы."""
+    return (int(post.get("likeCount") or 0) + 2 * int(post.get("repostCount") or 0)
+            + 3 * int(post.get("quoteCount") or 0) + 2 * int(post.get("replyCount") or 0))
 
 
 # ---------------------------------------------------------------------------
@@ -197,29 +219,58 @@ class Social:
             if date < since:
                 continue
             content = (e.get("content") or [{}])[0].get("value", "") or e.get("summary", "")
-            issues[link] = {"d": date.isoformat(timespec="seconds").replace("+00:00", "Z"), "tw": parse_recap(content)}
+            issues[link] = {"d": date.isoformat(timespec="seconds").replace("+00:00", "Z"), "tw": parse_recap(content),
+                            "a": recap_authors(content)}
             log.info("AINews %s: %d кандидатов из X", date.date(), len(issues[link]["tw"]))
         old = (_now() - timedelta(days=KEEP_DAYS)).isoformat()
         for link in [k for k, v in issues.items() if v["d"] < old]:
             del issues[link]
 
+    def x_authorities(self, feed: dict) -> set[str]:
+        """Кого в X считать авторитетом (ники в нижнем регистре): начальный список `authorities` из feeds.py
+        плюс те, на чьи посты AINews ссылалась не меньше чем в `min_issues` выпусках за 14 дней — то есть кого
+        обсуждают постоянно. Аккаунты компаний и продуктов (`orgs`) — не авторы мнений, их нет в списке."""
+        orgs = {h.lower() for h in feed.get("orgs", [])}
+        seen: dict[str, int] = {}
+        for issue in self.state["x"].values():
+            authors = issue.get("a") or {tw["h"].lower(): tw.get("n", 1) for tw in issue["tw"]}
+            for h in authors:
+                seen[h] = seen.get(h, 0) + 1
+        frequent = {h for h, n in seen.items() if n >= feed.get("min_issues", 4)}
+        return ({h.lower() for h in feed.get("authorities", [])} | frequent) - orgs
+
     def x_candidates(self, feed: dict, since: datetime) -> list[tuple[datetime, dict]]:
+        """Посты авторитетных авторов из свежих выпусков AINews (остальные — компании, политики, случайные
+        аккаунты с вирусным постом — в «Мнения» не идут, модель на них не тратится)."""
+        allowed = self.x_authorities(feed) if feed.get("authorities") else None
         out = []
         for link, issue in sorted(self.state["x"].items(), key=lambda kv: kv[1]["d"], reverse=True):
             date = datetime.fromisoformat(issue["d"].replace("Z", "+00:00"))
             if date < since:
                 continue
             for tw in issue["tw"]:
-                out.append((date, tw))
+                if allowed is None or tw["h"].lower() in allowed:
+                    out.append((date, tw))
         return out
 
     # --- Bluesky -------------------------------------------------------------
+    def bsky_accounts(self, feed: dict) -> list[str]:
+        """Начальный список из feeds.py и авторы, найденные автоматически (bsky_discover)."""
+        auto = self.state.get("bsky", {}).get("auto", {})
+        base = list(feed.get("accounts", []))
+        return base + [h for h in auto if h not in base]
+
     def bsky_candidates(self, feed: dict, since: datetime) -> list[dict]:
-        """Свежие посты людей из списка: не ответы и не репосты, не моложе min_age_hours, по убыванию реакций."""
+        """Свежие посты людей из списка: не ответы и не репосты, не моложе min_age_hours, по убыванию реакций.
+        Заодно запоминает, кого эти люди репостят и цитируют, — так находятся новые авторитетные авторы."""
         min_age = timedelta(hours=feed.get("min_age_hours", 6))
         now = _now()
         found = []
-        for actor in feed.get("accounts", []):
+        bs = self.state.setdefault("bsky", {})
+        cites = bs.setdefault("cites", {})
+        auto = bs.setdefault("auto", {})
+        accounts = self.bsky_accounts(feed)
+        for actor in accounts:
             try:
                 data = json.loads(self.get(f"{BSKY}app.bsky.feed.getAuthorFeed?actor={quote(actor)}"
                                            f"&filter=posts_no_replies&limit=30"))
@@ -227,6 +278,9 @@ class Social:
                 log.info("Bluesky %s недоступен: %s", actor, exc)
                 continue
             for item in data.get("feed", []):
+                cited = _bsky_cited(item)
+                if cited and cited != actor:
+                    cites.setdefault(cited, {})[actor] = _iso(now)
                 if item.get("reason"):  # репост чужого поста
                     continue
                 post = item.get("post") or {}
@@ -246,6 +300,10 @@ class Social:
                 found.append({"u": bsky_url(post), "h": actor, "who": (post["author"].get("displayName") or actor).strip(),
                               "e": bsky_engagement(post), "d": created, "html": html})
         floor = feed.get("min_engagement", 0)
+        for f in found:  # авто-автор жив, пока у него бывают заметные посты
+            if f["h"] in auto and f["e"] >= floor:
+                auto[f["h"]]["good"] = _iso(now)
+        self.bsky_discover(feed, accounts)
         # самые активные (Моллик пишет по десятку постов в день) не должны занимать все места: у каждого автора
         # за день — только его самый обсуждаемый пост
         best, seen = [], set()
@@ -255,6 +313,75 @@ class Social:
                 seen.add(key)
                 best.append(f)
         return best
+
+
+    def bsky_discover(self, feed: dict, accounts: list[str]) -> None:
+        """Пополняет список Bluesky раз в сутки: автор, которого за 14 дней репостнули или процитировали не меньше
+        `discover_min_cites` разных людей из списка, у которого не меньше `discover_min_followers` подписчиков и
+        в профиле есть слова об ИИ, попадает в `state.social.bsky.auto`. Авто-автор без заметных постов
+        (реакции ≥ min_engagement) за 30 дней выбывает. Всего авто-авторов — не больше `discover_max`."""
+        bs = self.state["bsky"]
+        now = _now()
+        old = _iso(now - timedelta(days=CITE_DAYS))
+        cites = bs["cites"]
+        for h in list(cites):
+            cites[h] = {m: t for m, t in cites[h].items() if t >= old}
+            if not cites[h]:
+                del cites[h]
+        auto = bs["auto"]
+        stale = _iso(now - timedelta(days=AUTO_KEEP_DAYS))
+        for h in [h for h, a in auto.items() if max(a.get("good", ""), a["added"]) < stale]:
+            log.info("Bluesky: %s выбывает из списка — месяц без заметных постов", h)
+            del auto[h]
+        if bs.get("checked", "") > _iso(now - timedelta(hours=AUTO_CHECK_HOURS)):
+            return
+        bs["checked"] = _iso(now)
+        known = set(accounts) | set(bs.setdefault("rejected", {}))
+        need = feed.get("discover_min_cites", 2)
+        pending = sorted((h for h, by in cites.items() if len(by) >= need and h not in known),
+                         key=lambda h: -len(cites[h]))[:25]
+        room = feed.get("discover_max", 40) - len(auto)
+        if not pending or room <= 0:
+            return
+        try:
+            data = json.loads(self.get(f"{BSKY}app.bsky.actor.getProfiles?" + "&".join(f"actors={quote(h)}" for h in pending)))
+        except Exception as exc:  # noqa: BLE001
+            log.info("Bluesky: профили кандидатов не получены: %s", exc)
+            return
+        for p in data.get("profiles", []):
+            h = p.get("handle")
+            if h not in pending:
+                continue
+            text = f"{p.get('displayName', '')} {p.get('description', '')}"
+            if p.get("followersCount", 0) >= feed.get("discover_min_followers", 5000) and AI_WORDS.search(text) and room > 0:
+                auto[h] = {"added": _iso(now), "by": sorted(cites[h]), "followers": p.get("followersCount", 0),
+                           "who": (p.get("displayName") or h).strip()}
+                room -= 1
+                log.info("Bluesky: новый автор %s (%s) — его цитируют %s", h, auto[h]["who"], ", ".join(auto[h]["by"]))
+            else:
+                bs["rejected"][h] = _iso(now)  # не проверяем снова 30 дней
+        bs["rejected"] = {h: t for h, t in bs["rejected"].items() if t >= stale}
+
+
+AI_WORDS = re.compile(r"\b(AI|A\.I\.|ML|LLMs?|NLP|machine learning|deep learning|neural|artificial intelligence|"
+                      r"robotics?|computer scien\w*|data scien\w*|alignment|interpretability|tech\w*|research\w*|"
+                      r"OpenAI|Anthropic|DeepMind|ИИ)\b", re.I)
+
+
+def _iso(d: datetime) -> str:
+    return d.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def _bsky_cited(item: dict) -> str | None:
+    """Чей пост этот элемент ленты репостит или цитирует (ручка автора), иначе None."""
+    post = item.get("post") or {}
+    if item.get("reason"):
+        return (post.get("author") or {}).get("handle")
+    embed = post.get("embed") or {}
+    rec = embed.get("record") or {}
+    if "recordWithMedia" in embed.get("$type", ""):
+        rec = rec.get("record") or {}
+    return (rec.get("author") or {}).get("handle")
 
 
 def x_time(url: str) -> datetime | None:

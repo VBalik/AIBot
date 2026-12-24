@@ -104,6 +104,12 @@ ANALYSIS_HINT = ("Раздел «Аналитика»: 8+ — только ре�
 # «Мнения»: очень цитируемый или резонансный пост (показывается до hot_hours)
 HOT_X_REACTIONS = 5000      # реакций в «Top tweets» AINews
 HOT_X_CITES = 3             # или сводка AINews сослалась на пост столько раз
+# «Мнения»: один человек не должен занимать раздел (21.12.2026 у Моллика было 18 постов из 45 за неделю).
+# От автора — не чаще одного показанного поста за AUTHOR_GAP_HOURS, не больше AUTHOR_WEEK_MAX за 7 дней,
+# и модель оценивает не больше AUTHOR_DAY_TRIES его постов за сутки.
+AUTHOR_GAP_HOURS = 20
+AUTHOR_WEEK_MAX = 3
+AUTHOR_DAY_TRIES = 3
 HOT_BSKY_REACTIONS = 300    # лайки + 2×репосты + 3×цитаты
 
 
@@ -923,6 +929,8 @@ class DataDir:
                                         "title": post.title, "published": _iso(post.published)}
         if post.issue is not None and post.issue != post.published:
             self.state["posts"][post.id]["issue"] = _iso(post.issue)
+        if post.meta.get("handle"):  # «Мнения»: автор — для лимита постов одного человека (author_busy)
+            self.state["posts"][post.id]["handle"] = post.meta["handle"].lower()
 
     def full_path(self, pid: str, engine: str | None = None) -> Path:
         return self.root / "full" / (f"{pid}--{engine}.json" if engine else f"{pid}.json")
@@ -1019,6 +1027,36 @@ def social_posts(feed: dict, soc: "socialmod.Social", since: datetime) -> list[P
     return posts
 
 
+def author_history(data: "DataDir") -> dict[str, list[tuple[datetime, bool]]]:
+    """«Мнения»: посты каждого автора, которые уже оценивались, — {ник: [(время поста, показан ли)]}."""
+    hist: dict[str, dict[str, tuple[datetime, bool]]] = {}
+    for pid, p in data.state["posts"].items():
+        if p.get("handle") and p.get("status") in ("shown", "skipped"):
+            hist.setdefault(p["handle"], {})[pid] = (_parse_iso(p["published"]), p["status"] == "shown")
+    for it in data.items.values():  # посты, показанные до 21.12.2026, когда ник в state ещё не писался
+        if it.get("handle") and it.get("net"):
+            hist.setdefault(it["handle"].lower(), {}).setdefault(it["id"], (_parse_iso(it["published"]), True))
+    return {h: list(v.values()) for h, v in hist.items()}
+
+
+def author_busy(hist: dict, handle: str, when: datetime, now: datetime) -> str | None:
+    """Почему пост автора сейчас не берём (или None): уже был его пост недавно, за неделю их хватает,
+    или сегодня модель уже смотрела несколько его постов."""
+    past = hist.get(handle.lower(), [])
+    shown = [t for t, ok in past if ok]
+    if any(abs(when - t) < timedelta(hours=AUTHOR_GAP_HOURS) for t in shown):
+        return "gap"
+    if sum(1 for t in shown if t >= now - timedelta(days=7)) >= AUTHOR_WEEK_MAX:
+        return "week"
+    if sum(1 for t, _ in past if t >= now - timedelta(hours=24)) >= AUTHOR_DAY_TRIES:
+        return "tries"
+    return None
+
+
+def _parse_iso(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
 def _x_loader(soc: "socialmod.Social", post: Post):
     def load() -> str:
         got = socialmod.oembed_post(soc.get, post.url)
@@ -1065,6 +1103,7 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
         if p.get("status") in ("shown", "skipped"):
             key = (p.get("source"), p.get("issue") or p.get("published"))
             taken[key] = taken.get(key, 0) + 1
+    authors = author_history(data)  # «Мнения»: лимит постов одного человека
     for feed in sorted(data.sources.active(), key=lambda f: bool(f.get("radar"))):
         if feed.get("kind") == "brief":
             continue  # сводку дня сервер пишет сам (шаг 3б), это не лента
@@ -1092,6 +1131,10 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
             if feed.get("radar") and radarmod.norm_url(post.url) in known_urls:
                 data.mark(post, "dup")  # уже есть в ленте из своего источника
                 continue
+            if feed.get("kind") == "social" and post.meta.get("handle"):
+                busy = author_busy(authors, post.meta["handle"], post.published, _now())
+                if busy:
+                    continue  # не помечаем: когда пройдёт время, пост ещё может попасть в раздел
             issue_key = (feed["id"], _iso(post.issue or post.published))
             if feed.get("radar") and taken.get(issue_key, 0) >= feed.get("max_per_issue", 4):
                 continue  # из этого выпуска уже взято достаточно; не помечаем — вдруг место освободится
@@ -1132,6 +1175,8 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
                 known_urls.add(radarmod.norm_url(post.url))
                 stats["shown"] += 1
             data.mark(post, "shown" if abstract else "skipped", score, reason)
+            if post.meta.get("handle"):
+                authors.setdefault(post.meta["handle"].lower(), []).append((post.published, bool(abstract)))
             log.info("[%2d] %-9s %s — %s", score, "показан" if abstract else "пропущен", post.title, reason)
             data.save()
 
