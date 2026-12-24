@@ -974,8 +974,15 @@ class DataDir:
 # Основной проход
 # ---------------------------------------------------------------------------
 
+def feed_min_score(feed: dict, post: Post) -> int:
+    """Порог оценки ленты; у постов из выборки Grok свой (grok_min_score): Grok уже отобрал авторитетов."""
+    if post.meta.get("found") == "grok" and "grok_min_score" in feed:
+        return feed["grok_min_score"]
+    return feed.get("min_score", 0)
+
+
 def full_status_for(cfg: Config, post: Post, score: int) -> str:
-    if score < max(cfg.translate_min_score, post.feed.get("min_score", 0)):
+    if score < max(cfg.translate_min_score, feed_min_score(post.feed, post)):
         return "below"
     if post.paywalled:
         return "paywalled"
@@ -1154,7 +1161,7 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
             stats["new"] += 1
             try:
                 score, reason = writer.score(post)
-                floor = max(cfg.show_min_score, feed.get("min_score", 0), KIND_MIN_SCORE.get(kind_of(feed), 0))
+                floor = max(cfg.show_min_score, feed_min_score(feed, post), KIND_MIN_SCORE.get(kind_of(feed), 0))
                 abstract = writer.abstract(post) if score >= floor else None
             except Exception as exc:
                 log.error("Не удалось обработать «%s»: %s", post.title, exc)

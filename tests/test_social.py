@@ -417,6 +417,17 @@ def check_grok():
     assert build.GROK_PICKS_URL == url
 
 
+def check_grok_min_score():
+    # у постов из выборки Grok свой порог (grok_min_score), у остальных — min_score ленты
+    from types import SimpleNamespace
+    feed = {"min_score": 7, "grok_min_score": 6}
+    grok = SimpleNamespace(meta={"found": "grok"}, feed=feed)
+    ainews = SimpleNamespace(meta={}, feed=feed)
+    assert build.feed_min_score(feed, grok) == 6
+    assert build.feed_min_score(feed, ainews) == 7
+    assert build.feed_min_score({"min_score": 7}, grok) == 7
+
+
 def check_review_kinds():
     # пересмотр источников не ломается на разделе «Мнения» и не трогает его
     assert review.KIND_RU["social"] == "мнения"
@@ -430,5 +441,6 @@ if __name__ == "__main__":
     check_authorities_and_authors()
     check_author_limit_and_discovery()
     check_grok()
+    check_grok_min_score()
     check_review_kinds()
     print("МНЕНИЯ (X ЧЕРЕЗ AINEWS И BLUESKY): ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ")
