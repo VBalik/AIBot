@@ -1,6 +1,61 @@
 {
- "at": "2026-12-24T16:00:55Z",
+ "at": "2026-12-24T17:01:41Z",
  "posts": [
+  {
+   "url": "https://x.com/kevinroose/status/2136007689365000332",
+   "handle": "kevinroose",
+   "name": "Kevin Roose",
+   "likes": 567,
+   "replies": 61,
+   "reposts": 83,
+   "quotes": 13,
+   "views": 44462,
+   "why": "Разбор оргсхем Anthropic: будущее компаний или рискованный эксперимент"
+  },
+  {
+   "url": "https://x.com/rasbt/status/2136103602318148023",
+   "handle": "rasbt",
+   "name": "Sebastian Raschka",
+   "likes": 557,
+   "replies": 70,
+   "reposts": 54,
+   "quotes": 9,
+   "views": 18273,
+   "why": "Сравнение open-weight LLM, локального запуска и разрыва бенчмарков с практикой"
+  },
+  {
+   "url": "https://x.com/bindureddy/status/2136084011076423792",
+   "handle": "bindureddy",
+   "name": "Bindu Reddy",
+   "likes": 118,
+   "replies": 46,
+   "reposts": 13,
+   "quotes": 4,
+   "views": 4390,
+   "why": "Аргумент, что лаборатории ищут госрегулирование ради конкуренции и ответственности"
+  },
+  {
+   "url": "https://x.com/svpino/status/2136105364408156478",
+   "handle": "svpino",
+   "name": "Santiago",
+   "likes": 61,
+   "replies": 44,
+   "reposts": 3,
+   "quotes": 1,
+   "views": 5759,
+   "why": "Тезис: работа не в ревью диффов агентов, а в системах доверия к коду"
+  },
+  {
+   "url": "https://x.com/natolambert/status/2136085496384098382",
+   "handle": "natolambert",
+   "name": "Nathan Lambert",
+   "likes": 242,
+   "replies": 6,
+   "reposts": 17,
+   "quotes": 4,
+   "views": 9488,
+   "why": "Серьёзная работа со знаниями требует точного инструмента, а не роя агентов"
+  },
   {
    "url": "https://x.com/elonmusk/status/2136006621939810703",
    "handle": "elonmusk",
@@ -90,17 +145,6 @@
    "why": "Аналитик ИИ разобрал семь ранее неопубликованных моделей OpenAI"
   },
   {
-   "url": "https://x.com/kevinroose/status/2136007689365000332",
-   "handle": "kevinroose",
-   "name": "Kevin Roose",
-   "likes": 518,
-   "replies": 55,
-   "reposts": 79,
-   "quotes": 12,
-   "views": 41177,
-   "why": "Журналист NYT описал Anthropic как бюрократию агентов"
-  },
-  {
    "url": "https://x.com/levie/status/2135987909261930531",
    "handle": "levie",
    "name": "Aaron Levie",
@@ -110,17 +154,6 @@
    "quotes": 5,
    "views": 49224,
    "why": "CEO Box связал масштаб агентов с контролем доступа"
-  },
-  {
-   "url": "https://x.com/rasbt/status/2136103602318148023",
-   "handle": "rasbt",
-   "name": "Sebastian Raschka",
-   "likes": 423,
-   "replies": 57,
-   "reposts": 35,
-   "quotes": 7,
-   "views": 13964,
-   "why": "Исследователь сравнил три открытые модели для локального запуска"
   },
   {
    "url": "https://x.com/timnitGebru/status/2135952607042847079",
@@ -178,17 +211,6 @@
    "why": "Инженер сообщил, что Grok в X не узнаёт собеседника"
   },
   {
-   "url": "https://x.com/bindureddy/status/2136084011076423792",
-   "handle": "bindureddy",
-   "name": "Bindu Reddy",
-   "likes": 101,
-   "replies": 44,
-   "reposts": 10,
-   "quotes": 3,
-   "views": 3816,
-   "why": "CEO Abacus.AI обвинила лаборатории в лоббировании своих правил"
-  },
-  {
    "url": "https://x.com/bindureddy/status/2135971260924633298",
    "handle": "bindureddy",
    "name": "Bindu Reddy",
@@ -198,28 +220,6 @@
    "quotes": 3,
    "views": 8308,
    "why": "CEO Abacus.AI советует смешивать агентов разных лабораторий"
-  },
-  {
-   "url": "https://x.com/TheZvi/status/2136100504241324236",
-   "handle": "TheZvi",
-   "name": "Zvi Mowshowitz",
-   "likes": 19,
-   "replies": 0,
-   "reposts": 2,
-   "quotes": 1,
-   "views": 4473,
-   "why": "Аналитик ИИ выпустил обзор ускорения релизов и alignment"
-  },
-  {
-   "url": "https://x.com/alexandr_wang/status/2135950184710574230",
-   "handle": "alexandr_wang",
-   "name": "Alexandr Wang",
-   "likes": 4496,
-   "replies": 402,
-   "reposts": 224,
-   "quotes": 95,
-   "views": 240391,
-   "why": "Руководитель Meta AI о праздничных запусках Muse"
   }
  ]
 }
