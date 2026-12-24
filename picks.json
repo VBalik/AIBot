@@ -1,137 +1,159 @@
 {
- "at": "2026-12-24T15:58:44Z",
+ "at": "2026-12-24T16:00:55Z",
  "posts": [
   {
    "url": "https://x.com/elonmusk/status/2136006621939810703",
    "handle": "elonmusk",
    "name": "Elon Musk",
-   "likes": 4157,
-   "replies": 1181,
+   "likes": 4168,
+   "replies": 1186,
    "reposts": 466,
    "quotes": 123,
-   "views": 2155618,
-   "why": "Глава xAI цитирует пост о Grok Bot для сложных задач"
-  },
-  {
-   "url": "https://x.com/alexandr_wang/status/2135950184710574230",
-   "handle": "alexandr_wang",
-   "name": "Alexandr Wang",
-   "likes": 4496,
-   "replies": 402,
-   "reposts": 224,
-   "quotes": 95,
-   "views": 240391,
-   "why": "Руководитель Meta AI о праздничных запусках Muse"
+   "views": 2162405,
+   "why": "Глава xAI продвигает Grok Bot для сложных рабочих задач"
   },
   {
    "url": "https://x.com/gdb/status/2136006809534206275",
    "handle": "gdb",
    "name": "Greg Brockman",
-   "likes": 2316,
-   "replies": 298,
+   "likes": 2320,
+   "replies": 299,
    "reposts": 62,
    "quotes": 33,
-   "views": 131178,
-   "why": "Президент OpenAI собрал tower-defense игру через Codex"
+   "views": 131508,
+   "why": "Президент OpenAI показал сборку игры в Codex за 40 минут"
   },
   {
-   "url": "https://x.com/venturetwins/status/2135981447014215918",
-   "handle": "venturetwins",
-   "name": "Justine Moore",
-   "likes": 2236,
-   "replies": 43,
-   "reposts": 158,
-   "quotes": 10,
-   "views": 44796,
-   "why": "Аналитик a16z о сюжете с агентом OpenAI и свадьбой"
+   "url": "https://x.com/levelsio/status/2135973484761436600",
+   "handle": "levelsio",
+   "name": "Pieter Levels",
+   "likes": 2187,
+   "replies": 294,
+   "reposts": 61,
+   "quotes": 57,
+   "views": 269017,
+   "why": "Известный инженер увеличивает вложения в акции ИИ-компаний"
+  },
+  {
+   "url": "https://x.com/walden_yan/status/2136016489316856030",
+   "handle": "walden_yan",
+   "name": "Walden Yan",
+   "likes": 1702,
+   "replies": 39,
+   "reposts": 78,
+   "quotes": 7,
+   "views": 40112,
+   "why": "Сооснователь Cognition сравнил общества из тысячи агентов"
   },
   {
    "url": "https://x.com/jeremyphoward/status/2135975197568319502",
    "handle": "jeremyphoward",
    "name": "Jeremy Howard",
-   "likes": 1296,
-   "replies": 88,
+   "likes": 1307,
+   "replies": 89,
    "reposts": 52,
    "quotes": 13,
-   "views": 45984,
-   "why": "Инженер fast.ai: Opus 5.6 советует сменить модель"
+   "views": 46151,
+   "why": "Сооснователь fast.ai описал сбой следования инструкциям Opus"
   },
   {
    "url": "https://x.com/gdb/status/2135980731465961951",
    "handle": "gdb",
    "name": "Greg Brockman",
-   "likes": 1170,
+   "likes": 1172,
    "replies": 121,
-   "reposts": 55,
+   "reposts": 56,
    "quotes": 16,
-   "views": 58353,
-   "why": "Брокман о генерации звука в ChatGPT и Codex"
+   "views": 58464,
+   "why": "Brockman отметил генерацию звука в ChatGPT и Codex"
   },
   {
    "url": "https://x.com/AravSrinivas/status/2135958710250066183",
    "handle": "AravSrinivas",
    "name": "Aravind Srinivas",
-   "likes": 1278,
+   "likes": 1280,
    "replies": 38,
    "reposts": 41,
    "quotes": 4,
-   "views": 33836,
-   "why": "Глава Perplexity: вирусный ролик не является ИИ"
+   "views": 33922,
+   "why": "Глава Perplexity обсудил ролик, который выглядит как ИИ"
   },
   {
-   "url": "https://x.com/alexandr_wang/status/2136038619253227884",
-   "handle": "alexandr_wang",
-   "name": "Alexandr Wang",
-   "likes": 554,
-   "replies": 70,
-   "reposts": 27,
-   "quotes": 8,
-   "views": 37706,
-   "why": "Ванг показывает монтаж через Muse Video 2"
+   "url": "https://x.com/AndrewCurran_/status/2135955155313172748",
+   "handle": "AndrewCurran_",
+   "name": "Andrew Curran",
+   "likes": 1136,
+   "replies": 61,
+   "reposts": 56,
+   "quotes": 16,
+   "views": 103913,
+   "why": "Аналитик ИИ разобрал семь ранее неопубликованных моделей OpenAI"
   },
   {
    "url": "https://x.com/kevinroose/status/2136007689365000332",
    "handle": "kevinroose",
    "name": "Kevin Roose",
-   "likes": 514,
+   "likes": 518,
    "replies": 55,
-   "reposts": 78,
+   "reposts": 79,
    "quotes": 12,
-   "views": 41037,
-   "why": "Журналист NYT об оргсхемах агентных ансамблей Anthropic"
+   "views": 41177,
+   "why": "Журналист NYT описал Anthropic как бюрократию агентов"
+  },
+  {
+   "url": "https://x.com/levie/status/2135987909261930531",
+   "handle": "levie",
+   "name": "Aaron Levie",
+   "likes": 429,
+   "replies": 100,
+   "reposts": 43,
+   "quotes": 5,
+   "views": 49224,
+   "why": "CEO Box связал масштаб агентов с контролем доступа"
   },
   {
    "url": "https://x.com/rasbt/status/2136103602318148023",
    "handle": "rasbt",
    "name": "Sebastian Raschka",
-   "likes": 415,
+   "likes": 423,
    "replies": 57,
    "reposts": 35,
    "quotes": 7,
-   "views": 13792,
-   "why": "Инженер сравнивает три локальные open-weight LLM"
+   "views": 13964,
+   "why": "Исследователь сравнил три открытые модели для локального запуска"
   },
   {
    "url": "https://x.com/timnitGebru/status/2135952607042847079",
    "handle": "timnitGebru",
    "name": "Timnit Gebru",
-   "likes": 398,
+   "likes": 400,
    "replies": 9,
-   "reposts": 78,
+   "reposts": 79,
    "quotes": 3,
-   "views": 8767,
-   "why": "Критик ИИ о поддержке Pangram со стороны анти-ИИ аудитории"
+   "views": 8830,
+   "why": "Критик ИИ отметила поддержку компании анти-ИИ аудиторией"
   },
   {
    "url": "https://x.com/dhh/status/2136112455491481601",
    "handle": "dhh",
    "name": "David Heinemeier Hansson",
-   "likes": 297,
+   "likes": 302,
    "replies": 81,
    "reposts": 4,
    "quotes": 5,
-   "views": 18232,
-   "why": "Инженер о темпе ИИ-бота при ревью пулл-реквестов"
+   "views": 18542,
+   "why": "Известный инженер автоматизировал разбор PR агентом Omabot"
+  },
+  {
+   "url": "https://x.com/amasad/status/2136050395692900425",
+   "handle": "amasad",
+   "name": "Amjad Masad",
+   "likes": 201,
+   "replies": 91,
+   "reposts": 14,
+   "quotes": 8,
+   "views": 13128,
+   "why": "CEO Replit сравнил ансамбли агентов Anthropic и контроль Replit"
   },
   {
    "url": "https://x.com/emollick/status/2135959094016262246",
@@ -141,8 +163,19 @@
    "replies": 39,
    "reposts": 10,
    "quotes": 0,
-   "views": 19533,
-   "why": "Аналитик ИИ о отчёте EIM-1 и агентных системах"
+   "views": 19568,
+   "why": "Профессор и аналитик ИИ оценил отчёт OpenAI EIM-1"
+  },
+  {
+   "url": "https://x.com/levelsio/status/2135970729661464789",
+   "handle": "levelsio",
+   "name": "Pieter Levels",
+   "likes": 163,
+   "replies": 47,
+   "reposts": 2,
+   "quotes": 0,
+   "views": 25854,
+   "why": "Инженер сообщил, что Grok в X не узнаёт собеседника"
   },
   {
    "url": "https://x.com/bindureddy/status/2136084011076423792",
@@ -152,41 +185,30 @@
    "replies": 44,
    "reposts": 10,
    "quotes": 3,
-   "views": 3804,
-   "why": "Основатель Abacus.AI критикует регулирование от frontier-лабораторий"
+   "views": 3816,
+   "why": "CEO Abacus.AI обвинила лаборатории в лоббировании своих правил"
   },
   {
    "url": "https://x.com/bindureddy/status/2135971260924633298",
    "handle": "bindureddy",
    "name": "Bindu Reddy",
    "likes": 87,
-   "replies": 59,
+   "replies": 60,
    "reposts": 5,
    "quotes": 3,
-   "views": 8295,
-   "why": "Редди о смешивании специализированных ИИ-агентов по задачам"
+   "views": 8308,
+   "why": "CEO Abacus.AI советует смешивать агентов разных лабораторий"
   },
   {
-   "url": "https://x.com/sriramk/status/2136011385964499169",
-   "handle": "sriramk",
-   "name": "Sriram Krishnan",
-   "likes": 84,
-   "replies": 29,
-   "reposts": 7,
-   "quotes": 2,
-   "views": 10539,
-   "why": "Аналитик об LLM-харнессах, способных менять себя"
-  },
-  {
-   "url": "https://x.com/hardmaru/status/2136030548590207327",
-   "handle": "hardmaru",
-   "name": "David Ha",
-   "likes": 33,
-   "replies": 12,
-   "reposts": 4,
-   "quotes": 2,
-   "views": 8462,
-   "why": "Исследователь Sakana о TTS и японских кандзи"
+   "url": "https://x.com/TheZvi/status/2136100504241324236",
+   "handle": "TheZvi",
+   "name": "Zvi Mowshowitz",
+   "likes": 19,
+   "replies": 0,
+   "reposts": 2,
+   "quotes": 1,
+   "views": 4473,
+   "why": "Аналитик ИИ выпустил обзор ускорения релизов и alignment"
   }
  ]
 }
