@@ -41,7 +41,7 @@ MAX_PER_ISSUE_CANDIDATES = 40   # кандидатов из выпуска; да
 AUTO_CHECK_HOURS = 20           # Bluesky: новых авторов ищем не чаще раза в сутки
 AUTO_KEEP_DAYS = 30             # авто-автор без заметных постов за 30 дней выбывает
 CITE_DAYS = 14                  # окно, в котором считаются цитирования и упоминания
-GROK_MAX = 20                   # постов из одной выборки Grok
+GROK_MAX = 30                   # постов из одной выборки Grok
 STATUS_RE = re.compile(r"https?://(?:www\.)?(?:x|twitter)\.com/(\w{1,15})/status/(\d+)")
 ENGAGEMENT_RE = re.compile(r"[—–-]\s*([\d.,]+)\s*([KkMm]?)\s*$")
 

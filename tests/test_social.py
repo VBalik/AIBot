@@ -386,6 +386,18 @@ def check_grok():
     assert lecun["who"] == "Yann LeCun" and lecun["found"] == "grok" and lecun["eng"] == 3193 + 1140 + 87 + 146, lecun
     assert "Regulation like this" not in json.dumps(data.state) + json.dumps(list(data.items.values()))
     assert sum(1 for p in data.state["posts"].values() if p.get("status") == "no_text" and "ghost" in p["title"]) == 1
+    # большая выборка: из одной выборки Grok модель смотрит до 25 постов (у сводки AINews — до 10)
+    for n in range(200, 230):
+        TWEETS[str(n)] = (f"Author {n}", f"Opinion number {n} about where AI is going next year. ")
+    big = {"at": build._iso(NOW - timedelta(minutes=30)),
+           "posts": [{"url": f"https://x.com/author{n}/status/{n}", "likes": 100} for n in range(200, 230)]}
+    w3 = FakeWriter()
+    build.run(build.Config(password="p", lookback_days=10, max_translations_per_run=1, compare_provider="off",
+                           compare_model="off", sections_force=True), data, w3, vault, fetch=no_fetch,
+              social_get=fake_get, grok=big)
+    assert len([u for u in w3.scored if "/author" in u]) == 25, len(w3.scored)
+    for n in range(200, 230):
+        del TWEETS[str(n)]
     # устаревшая выборка (старше окна раздела) не читается
     soc = social.Social({"x": {}}, get=fake_get)
     old = {**picks, "at": build._iso(NOW - timedelta(days=5))}

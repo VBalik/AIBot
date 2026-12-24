@@ -1141,7 +1141,8 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
                 if busy:
                     continue  # не помечаем: когда пройдёт время, пост ещё может попасть в раздел
             issue_key = (feed["id"], _iso(post.issue or post.published))
-            if feed.get("radar") and taken.get(issue_key, 0) >= feed.get("max_per_issue", 4):
+            per_issue = feed.get("grok_per_issue", 25) if post.meta.get("found") == "grok" else feed.get("max_per_issue", 4)
+            if feed.get("radar") and taken.get(issue_key, 0) >= per_issue:
                 continue  # из этого выпуска уже взято достаточно; не помечаем — вдруг место освободится
             complete_post(post, article)
             if feed.get("radar") and len(post.text) < feed.get("article_min", 500):
