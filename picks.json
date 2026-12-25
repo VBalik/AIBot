@@ -1,6 +1,72 @@
 {
- "at": "2026-12-25T05:02:23Z",
+ "at": "2026-12-25T17:03:00Z",
  "posts": [
+  {
+   "url": "https://x.com/elonmusk/status/2136330436267622853",
+   "handle": "elonmusk",
+   "name": "Elon Musk",
+   "likes": 29642,
+   "replies": 4089,
+   "reposts": 3573,
+   "quotes": 898,
+   "views": 3538529,
+   "why": "Прогноз: цифровой сверхинтеллект в 2027 превзойдёт почти всех людей"
+  },
+  {
+   "url": "https://x.com/AravSrinivas/status/2136358465413234784",
+   "handle": "AravSrinivas",
+   "name": "Aravind Srinivas",
+   "likes": 283,
+   "replies": 106,
+   "reposts": 12,
+   "quotes": 20,
+   "views": 26604,
+   "why": "Рой агентов собрал survival-игру с трассировкой лучей и шейдерами"
+  },
+  {
+   "url": "https://x.com/AndrewCurran_/status/2136357050024362411",
+   "handle": "AndrewCurran_",
+   "name": "Andrew Curran",
+   "likes": 766,
+   "replies": 78,
+   "reposts": 20,
+   "quotes": 6,
+   "views": 20330,
+   "why": "Аналитик пишет, что стал позитивнее к большим моделям, чем годами"
+  },
+  {
+   "url": "https://x.com/natolambert/status/2136439916573630582",
+   "handle": "natolambert",
+   "name": "Nathan Lambert",
+   "likes": 339,
+   "replies": 12,
+   "reposts": 15,
+   "quotes": 1,
+   "views": 10559,
+   "why": "Исследователь предлагает отложить тревоги об ИИ и оценить участие в эпохе"
+  },
+  {
+   "url": "https://x.com/goodside/status/2136355918786748809",
+   "handle": "goodside",
+   "name": "Riley Goodside",
+   "likes": 202,
+   "replies": 14,
+   "reposts": 10,
+   "quotes": 4,
+   "views": 9809,
+   "why": "Инженер сообщает, что проблемы отказов ChatGPT, которые он отмечал, исправлены"
+  },
+  {
+   "url": "https://x.com/simonw/status/2136490269990396083",
+   "handle": "simonw",
+   "name": "Simon Willison",
+   "likes": 71,
+   "replies": 48,
+   "reposts": 3,
+   "quotes": 1,
+   "views": 6605,
+   "why": "Практик описал, как Claude сделал 3D-рождественскую анимацию"
+  },
   {
    "url": "https://x.com/naval/status/2136293319206633670",
    "handle": "naval",
@@ -132,94 +198,6 @@
    "quotes": 3,
    "views": 16256,
    "why": "Аргумент: нынешние системы используют символы вместе с векторами, что он давно отстаивал"
-  },
-  {
-   "url": "https://x.com/kevinroose/status/2136007689365000332",
-   "handle": "kevinroose",
-   "name": "Kevin Roose",
-   "likes": 567,
-   "replies": 61,
-   "reposts": 83,
-   "quotes": 13,
-   "views": 44462,
-   "why": "Разбор оргсхем Anthropic: будущее компаний или рискованный эксперимент"
-  },
-  {
-   "url": "https://x.com/rasbt/status/2136103602318148023",
-   "handle": "rasbt",
-   "name": "Sebastian Raschka",
-   "likes": 557,
-   "replies": 70,
-   "reposts": 54,
-   "quotes": 9,
-   "views": 18273,
-   "why": "Сравнение open-weight LLM, локального запуска и разрыва бенчмарков с практикой"
-  },
-  {
-   "url": "https://x.com/bindureddy/status/2136084011076423792",
-   "handle": "bindureddy",
-   "name": "Bindu Reddy",
-   "likes": 118,
-   "replies": 46,
-   "reposts": 13,
-   "quotes": 4,
-   "views": 4390,
-   "why": "Аргумент, что лаборатории ищут госрегулирование ради конкуренции и ответственности"
-  },
-  {
-   "url": "https://x.com/svpino/status/2136105364408156478",
-   "handle": "svpino",
-   "name": "Santiago",
-   "likes": 61,
-   "replies": 44,
-   "reposts": 3,
-   "quotes": 1,
-   "views": 5759,
-   "why": "Тезис: работа не в ревью диффов агентов, а в системах доверия к коду"
-  },
-  {
-   "url": "https://x.com/natolambert/status/2136085496384098382",
-   "handle": "natolambert",
-   "name": "Nathan Lambert",
-   "likes": 242,
-   "replies": 6,
-   "reposts": 17,
-   "quotes": 4,
-   "views": 9488,
-   "why": "Серьёзная работа со знаниями требует точного инструмента, а не роя агентов"
-  },
-  {
-   "url": "https://x.com/elonmusk/status/2136006621939810703",
-   "handle": "elonmusk",
-   "name": "Elon Musk",
-   "likes": 4168,
-   "replies": 1186,
-   "reposts": 466,
-   "quotes": 123,
-   "views": 2162405,
-   "why": "Глава xAI продвигает Grok Bot для сложных рабочих задач"
-  },
-  {
-   "url": "https://x.com/gdb/status/2136006809534206275",
-   "handle": "gdb",
-   "name": "Greg Brockman",
-   "likes": 2320,
-   "replies": 299,
-   "reposts": 62,
-   "quotes": 33,
-   "views": 131508,
-   "why": "Президент OpenAI показал сборку игры в Codex за 40 минут"
-  },
-  {
-   "url": "https://x.com/levelsio/status/2135973484761436600",
-   "handle": "levelsio",
-   "name": "Pieter Levels",
-   "likes": 2187,
-   "replies": 294,
-   "reposts": 61,
-   "quotes": 57,
-   "views": 269017,
-   "why": "Известный инженер увеличивает вложения в акции ИИ-компаний"
   }
  ]
 }
