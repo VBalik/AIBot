@@ -437,6 +437,51 @@ def load_picks(url: str, get=None) -> dict | None:
         raise
 
 
+URL_RE = re.compile(r"https?://\S+")
+
+
+def _norm(text: str) -> str:
+    """Для сверки текстов: без ссылок (X сокращает их до t.co), «…», регистра и лишних пробелов."""
+    text = URL_RE.sub(" ", htmlmod.unescape(text)).replace("…", " ").replace("...", " ")
+    return re.sub(r"\W+", " ", text.lower()).strip()
+
+
+def matches_start(full: str, start_html: str) -> bool:
+    """Полный текст поста от Grok годится, только если он начинается так же, как начало поста, которое
+    отдал сам X (oEmbed): так ловится и пересказ вместо дословного текста, и чужой пост."""
+    head = _norm(BeautifulSoup(start_html, "html.parser").get_text(" "))
+    body = _norm(full)
+    if len(head) < 40 or len(body) <= len(head):
+        return False
+    head = head.rsplit(" ", 1)[0]  # последнее слово X мог оборвать
+    return body.startswith(head)
+
+
+def text_html(text: str) -> str:
+    """Простой текст поста в HTML: абзацы по пустым строкам, переносы, ссылки кликабельны."""
+    out = []
+    for para in re.split(r"\n\s*\n", text.strip()):
+        esc = htmlmod.escape(para.strip())
+        esc = re.sub(r"(https?://[^\s<]+)", r'<a href="\1">\1</a>', esc)
+        out.append("<p>" + esc.replace("\n", "<br>") + "</p>")
+    return "".join(out)
+
+
+def picks_texts(picks: dict | None, decrypt) -> dict[str, str]:
+    """Полные тексты длинных постов из выборки Grok: в picks.json они лежат зашифрованными паролем дайджеста
+    (`texts`: {iv, ct} — тот же формат, что у переводов), ветка grok открытая. Ключ — номер поста."""
+    blob = (picks or {}).get("texts")
+    if not blob:
+        return {}
+    try:
+        got = decrypt(blob)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("Тексты постов из выборки Grok не расшифрованы: %s", exc)
+        return {}
+    return {str(k): str(v) for k, v in got.items() if str(k).isdigit() and isinstance(v, str)} \
+        if isinstance(got, dict) else {}
+
+
 def x_time(url: str) -> datetime | None:
     """Время поста X по его номеру (Snowflake: старшие биты — миллисекунды от 04.11.2010 01:42:54.657 UTC)."""
     m = STATUS_RE.match(url or "")

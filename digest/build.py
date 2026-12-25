@@ -1009,7 +1009,8 @@ def radar_posts(feed: dict, rd: "radarmod.Radar", since: datetime) -> list[Post]
     return posts
 
 
-def social_posts(feed: dict, soc: "socialmod.Social", since: datetime, grok: dict | None = None) -> list[Post]:
+def social_posts(feed: dict, soc: "socialmod.Social", since: datetime, grok: dict | None = None,
+                 grok_texts: dict | None = None) -> list[Post]:
     """Вкладка «Мнения»: посты X (кандидаты — из сводки AINews и выборки Grok) и Bluesky (открытый API),
     см. digest/social.py."""
     if feed.get("lookback_days"):
@@ -1028,7 +1029,7 @@ def social_posts(feed: dict, soc: "socialmod.Social", since: datetime, grok: dic
                         meta={"handle": "@" + tw["h"], "net": "x", "eng": tw.get("e", 0),
                               "hot": tw.get("e", 0) >= HOT_X_REACTIONS or tw.get("n", 0) >= HOT_X_CITES,
                               **({"found": "grok"} if tw.get("grok") else {})})
-            post.loader = _x_loader(soc, post)
+            post.loader = _x_loader(soc, post, grok_texts)
             posts.append(post)
     elif feed["radar"] == "bluesky":
         for c in soc.bsky_candidates(feed, since):
@@ -1072,12 +1073,21 @@ def _parse_iso(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def _x_loader(soc: "socialmod.Social", post: Post):
+def _x_loader(soc: "socialmod.Social", post: Post, full_texts: dict | None = None):
     def load() -> str:
         got = socialmod.oembed_post(soc.get, post.url)
         if not got:
             return ""
         post.meta["cut"] = bool(got.get("cut"))  # X отдал только начало длинного поста
+        full = (full_texts or {}).get(post.url.rsplit("/", 1)[-1])
+        if got.get("cut") and full:
+            # полный текст прислал Grok; берём его, только если он дословно начинается так же, как пост у X
+            if socialmod.matches_start(full, got["html"]):
+                got["html"] = socialmod.text_html(full)
+                post.meta["cut"] = False
+                log.info("Полный текст поста от Grok совпал с началом у X: %s", post.url)
+            else:
+                log.warning("Текст поста от Grok не совпал с началом у X, остаётся начало: %s", post.url)
         if got["who"]:
             post.meta["who"] = got["who"]
             post.feed = {**post.feed, "name": f"X, {got['who']} ({post.meta['handle']})"}
@@ -1092,6 +1102,7 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
     data.crypto = vault.meta
     rd = radarmod.Radar(data.state.setdefault("radar", {}), get=radar_get)
     soc = socialmod.Social(data.state.setdefault("social", {}), get=social_get)
+    grok_texts = socialmod.picks_texts(grok, vault.decrypt_json)  # полные тексты длинных постов (шифр)
     cutoff = _now() - timedelta(days=cfg.lookback_days)
     started = _now()
     sections = data.state.setdefault("sections", {})
@@ -1128,7 +1139,7 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
         oldest = max(cutoff, _now() - max_age(kind_of(feed)))
         try:
             if feed.get("kind") == "social":
-                posts = social_posts(feed, soc, cutoff, grok)
+                posts = social_posts(feed, soc, cutoff, grok, grok_texts)
             else:
                 posts = radar_posts(feed, rd, cutoff) if feed.get("radar") else fetch(feed)
         except Exception as exc:
@@ -1213,7 +1224,8 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
     # 1в. Посты X, показанные до 24.12.2026: проверить, не обрезал ли их X, и если да — переписать
     # абстракт и перевод (раньше модель переводила обрывок как целый пост)
     for it in list(data.items.values()):
-        if it.get("net") != "x" or "cut" in it or it["full"] not in ("ok", "pending"):
+        recheck = it.get("cut") and it.get("url", "").rsplit("/", 1)[-1] in grok_texts  # Grok прислал целиком
+        if it.get("net") != "x" or ("cut" in it and not recheck) or it["full"] not in ("ok", "pending"):
             continue
         post = live.get(it["id"])
         if post is None or not post.loader:
@@ -1221,8 +1233,16 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
         complete_post(post, article)
         if not post.html:
             continue  # X не ответил — проверим в следующий раз
-        it["cut"] = bool(post.meta.get("cut"))
+        was_cut, it["cut"] = it.get("cut"), bool(post.meta.get("cut"))
         if not it["cut"]:
+            if was_cut:  # был обрывок, теперь полный текст: переписать пересказ и перевод
+                try:
+                    fresh = writer.abstract(post)
+                    it["title_ru"], it["abstract"] = fresh["title_ru"], fresh["abstract_ru"]
+                    it["full"] = "pending"
+                    log.info("Пост X теперь целиком (текст от Grok), переписывается: %s", post.url)
+                except Exception as exc:  # noqa: BLE001
+                    log.warning("Не удалось обновить абстракт «%s»: %s", post.title, exc)
             data.save()
             continue
         try:

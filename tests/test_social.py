@@ -442,6 +442,39 @@ def check_grok_min_score():
     assert build.feed_min_score({"min_score": 7}, grok) == 7
 
 
+def check_grok_full_texts():
+    # полный текст длинного поста приходит от Grok зашифрованным; берётся, только если начинается как у X
+    cfg = build.Config(password="p", lookback_days=10, max_translations_per_run=1, compare_provider="off", compare_model="off")
+    vault = build.Vault("p", None, 1000)
+    full = ("Gated DeltaNet in 30 of 40 layers, and three more things about it: speed, memory and quality. "
+            "Here is the rest of the long post that X does not show.\n\nSecond paragraph https://example.com/x")
+    picks = {"at": build._iso(NOW), "posts": [], "texts": vault.encrypt_json({"102": full})}
+    assert social.picks_texts(picks, vault.decrypt_json) == {"102": full}
+    assert social.picks_texts({"texts": {"iv": "AAAA", "ct": "AAAA"}}, vault.decrypt_json) == {}  # чужой шифр
+    assert social.matches_start(full, "<p>Gated DeltaNet in 30 of 40 layers, and three more things about it… </p>")
+    assert not social.matches_start("Totally different words here, nothing alike at all in this post text.",
+                                    "<p>Gated DeltaNet in 30 of 40 layers, and three more things about it… </p>")
+    data = make_data()
+    build.run(cfg, data, FakeWriter(), vault, fetch=no_fetch, social_get=fake_get, grok=picks)
+    r = next(it for it in data.items.values() if it["url"] == "https://x.com/rasbt/status/102")
+    html = vault.decrypt_json(json.loads((data.root / "full" / f"{r['id']}.json").read_text()))["html"]
+    assert r["cut"] is False and not r["abstract"].endswith("(начало)") and "Это начало" not in html, r
+    # текст Grok не совпал с началом у X — остаётся честная пометка «начало»
+    bad = {**picks, "texts": vault.encrypt_json({"102": "Something Grok made up instead of the post, long enough to check."})}
+    d2 = make_data()
+    build.run(cfg, d2, FakeWriter(), vault, fetch=no_fetch, social_get=fake_get, grok=bad)
+    r2 = next(it for it in d2.items.values() if it["url"] == "https://x.com/rasbt/status/102")
+    assert r2["cut"] is True, r2
+    # уже показанный обрывок переписывается, когда Grok присылает полный текст
+    cfg.sections_force = True  # следующий прогон раздела (иначе он через 2 часа)
+    build.run(cfg, d2, FakeWriter(), vault, fetch=no_fetch, social_get=fake_get, grok=picks)
+    r3 = d2.items[r2["id"]]
+    assert r3["cut"] is False and r3["full"] == "ok" and not r3["abstract"].endswith("(начало)"), r3
+    # открытый текст поста в публичные данные не попадает
+    public = json.dumps(d2.state, ensure_ascii=False) + json.dumps(list(d2.items.values()), ensure_ascii=False)
+    assert "Second paragraph" not in public
+
+
 def check_review_kinds():
     # пересмотр источников не ломается на разделе «Мнения» и не трогает его
     assert review.KIND_RU["social"] == "мнения"
@@ -456,5 +489,6 @@ if __name__ == "__main__":
     check_author_limit_and_discovery()
     check_grok()
     check_grok_min_score()
+    check_grok_full_texts()
     check_review_kinds()
     print("МНЕНИЯ (X ЧЕРЕЗ AINEWS И BLUESKY): ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ")
