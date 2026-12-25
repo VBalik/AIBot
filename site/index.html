@@ -108,7 +108,7 @@ button { font: inherit; color: inherit; }
 
 .filters { display: flex; align-items: center; gap: .25rem; height: 3rem; padding: 0 calc(var(--c-pad, 1.25rem) - .625rem); overflow-x: auto; scrollbar-width: none; }
 .filters::-webkit-scrollbar { display: none; }
-.strip { display: none; }
+.strip { display: none; position: relative; min-width: 0; }
 .strip.on { display: block; }
 .strip p { margin: 0; height: 3rem; line-height: 3rem; padding: 0 var(--c-pad, 1.25rem); font-size: .875rem; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .filters button { all: unset; cursor: pointer; flex: none; display: flex; align-items: center; gap: .375rem; height: 2.5rem; padding: 0 .625rem; border-radius: 1.25rem;
@@ -118,6 +118,15 @@ button { font: inherit; color: inherit; }
 .filters button.zero { opacity: .38; padding: 0 .375rem; }
 .filters button.here { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .filters button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+/* мышь: источники, не поместившиеся в строку, листают стрелки по краям (и колесо) */
+.nudge { all: unset; display: none; position: absolute; bottom: 0; z-index: 1; width: 3.5rem; height: 3rem; box-sizing: border-box; cursor: pointer; color: var(--ink); }
+.nudge svg { width: 1.125rem; height: 1.125rem; }
+.nudge.prev { left: 0; padding-left: .625rem; justify-content: flex-start; background: linear-gradient(to right, var(--paper) 55%, transparent); }
+.nudge.next { right: 0; padding-right: .625rem; justify-content: flex-end; background: linear-gradient(to left, var(--paper) 55%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+  .strip.can-prev .nudge.prev, .strip.can-next .nudge.next { display: flex; align-items: center; }
+  .filters { scroll-padding-inline: 3rem; }
+}
 
 /* ---------- значок источника ---------- */
 .tile { --h: 200; position: relative; display: inline-grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; border-radius: .5rem;
@@ -307,7 +316,9 @@ html:not(.owner) .owner-only { display: none !important; }
   .row1 { display: contents; }
   .id { padding-left: 1.75rem; opacity: 1; } .icons { grid-column: 3; grid-row: 1; justify-self: end; padding-right: 1.25rem; }
   .tabs { grid-column: 2; grid-row: 1; width: 100%; padding: .75rem 0 .375rem; } .tabs button { font-size: 1.125rem; }
-  .strips { grid-column: 1 / -1; } .strips .filters, .strips p { justify-content: center; text-align: center; }
+  .strips { grid-column: 1 / -1; } .strips p { text-align: center; }
+  /* не justify-content: center — при нехватке места он прячет начало строки без возможности прокрутить */
+  .strips .filters > :first-child { margin-left: auto; } .strips .filters > :last-child { margin-right: auto; }
   .reading .pager { right: auto; width: 27rem; border-right: 1px solid var(--rule); }
   .reader { left: 27rem; top: var(--hh); }
   .reader-bar { left: calc(50% + 13.5rem); }
@@ -318,9 +329,9 @@ html:not(.owner) .owner-only { display: none !important; }
 /* большой монитор: четыре раздела рядом, статья — панелью справа */
 @media (min-width: 100rem) {
   .topbar { grid-template-columns: 1fr auto; row-gap: .75rem; padding-top: .75rem; } .tabs { display: none; } .icons { grid-column: 2; }
-  .strips { display: grid; grid-template-columns: repeat(4, 1fr); } .strip, .strip.on { display: block; } .strip + .strip { border-left: 1px solid var(--rule); }
+  .strips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .strip, .strip.on { display: block; } .strip + .strip { border-left: 1px solid var(--rule); }
   .strip::before { content: attr(data-t); display: block; font: 700 1.25rem/1.2 var(--sans); letter-spacing: -.02em; padding: .25rem 1.25rem 0; }
-  .strips .filters { justify-content: flex-start; } .strips p { text-align: left; }
+  .strips .filters > :first-child { margin-left: 0; } .strips p { text-align: left; }
   .pager, .reading .pager { overflow-x: hidden; scroll-snap-type: none; width: auto; right: 0; border: 0; }
   .pane { flex: 1 1 25%; } .pane + .pane { border-left: 1px solid var(--rule); }
   .reader { left: auto; width: 50vw; border-left: 1px solid var(--rule); box-shadow: -30px 0 60px rgb(0 0 0 / .1); } .reader-bar { left: 75%; }
@@ -493,7 +504,7 @@ const KINDS = ["social", "brief", "news", "analysis"];
 const KIND_RU = { social: "Мнения", brief: "Сводка", news: "Новости", analysis: "Аналитика" };
 const NET_RU = { x: "X", bluesky: "Bluesky" };
 const HOUR = 3600e3;
-const APP_VERSION = "1.4";  // номер выпуска: каждый выложенный выпуск страницы +1 после точки (1.0, 1.1 … 1.9, 1.10); по нему приложение узнаёт, что пора перезагрузиться
+const APP_VERSION = "1.5";  // номер выпуска: каждый выложенный выпуск страницы +1 после точки (1.0, 1.1 … 1.9, 1.10); по нему приложение узнаёт, что пора перезагрузиться
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1016,6 +1027,33 @@ document.addEventListener("click", (e) => {
   if (b) { b.closest(".entry").querySelector(".entry-abstract").classList.remove("clamp"); b.hidden = true; }
 });
 if (document.fonts) document.fonts.ready.then(() => $$(".entries").forEach(markClamped));
+// строка источников на компьютере: колесо мыши листает её вбок, стрелки видны, пока в их сторону есть что листать
+function setupStrip(strip) {
+  const f = $(".filters", strip);
+  const arrow = (cls, label, d) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = `nudge ${cls}`; b.title = label; b.setAttribute("aria-label", label);
+    b.tabIndex = -1;  // с клавиатуры строка и так прокручивается вслед за фокусом
+    b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+    b.addEventListener("click", () => f.scrollBy({ left: (cls === "prev" ? -1 : 1) * f.clientWidth * .6, behavior: "smooth" }));
+    strip.append(b);
+  };
+  arrow("prev", "Предыдущие источники", "M15 5l-7 7 7 7");
+  arrow("next", "Следующие источники", "M9 5l7 7-7 7");
+  const update = () => {
+    const rest = f.scrollWidth - f.clientWidth - f.scrollLeft;
+    strip.classList.toggle("can-prev", f.scrollLeft > 1);
+    strip.classList.toggle("can-next", rest > 1);
+  };
+  f.addEventListener("scroll", update, { passive: true });
+  f.addEventListener("wheel", (e) => {
+    if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || f.scrollWidth <= f.clientWidth + 1) return;
+    e.preventDefault();
+    f.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? f.clientWidth : 1);
+  }, { passive: false });
+  new ResizeObserver(update).observe(f);
+  new MutationObserver(update).observe(f, { childList: true });
+}
 for (const kind of KINDS) {
   const pane = $(`#pane-${kind}`);
   $(`.strip[data-kind="${kind}"] .filters`).addEventListener("click", (e) => {
@@ -1027,6 +1065,7 @@ for (const kind of KINDS) {
     $(`#pane-${kind}`).scrollTop = 0; collapse(true);
     const on = $(`.strip[data-kind="${kind}"] [aria-pressed="true"]`); if (on) on.scrollIntoView({ inline: "center", block: "nearest" });
   });
+  setupStrip($(`.strip[data-kind="${kind}"]`));
   $(".source-note", pane).addEventListener("click", (e) => {
     if (!e.target.closest("[data-show-all]")) return;
     filters[kind] = "all";
