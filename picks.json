@@ -1,6 +1,83 @@
 {
- "at": "2026-12-26T05:01:52Z",
+ "at": "2026-12-26T17:05:37Z",
  "posts": [
+  {
+   "url": "https://x.com/levelsio/status/2136700100344676643",
+   "handle": "levelsio",
+   "name": "Pieter Levels",
+   "likes": 2001,
+   "replies": 270,
+   "reposts": 96,
+   "quotes": 48,
+   "views": 197479,
+   "why": "Статус в SF теперь близость к инженерам OpenAI и Anthropic"
+  },
+  {
+   "url": "https://x.com/levelsio/status/2136749025026326593",
+   "handle": "levelsio",
+   "name": "Pieter Levels",
+   "likes": 878,
+   "replies": 195,
+   "reposts": 19,
+   "quotes": 38,
+   "views": 148399,
+   "why": "Опыт пересборки игры с Astra 6.3 за двенадцать часов"
+  },
+  {
+   "url": "https://x.com/mustafasuleyman/status/2136825168248889544",
+   "handle": "mustafasuleyman",
+   "name": "Mustafa Suleyman",
+   "likes": 569,
+   "replies": 73,
+   "reposts": 42,
+   "quotes": 23,
+   "views": 26395,
+   "why": "Медицинский ИИ уже массовый и в основном бесплатный"
+  },
+  {
+   "url": "https://x.com/emollick/status/2136702976282567041",
+   "handle": "emollick",
+   "name": "Ethan Mollick",
+   "likes": 403,
+   "replies": 186,
+   "reposts": 52,
+   "quotes": 20,
+   "views": 55013,
+   "why": "ИИ пишет исследования и что на самом деле ждут рецензенты"
+  },
+  {
+   "url": "https://x.com/emollick/status/2136843641737859467",
+   "handle": "emollick",
+   "name": "Ethan Mollick",
+   "likes": 337,
+   "replies": 81,
+   "reposts": 43,
+   "quotes": 12,
+   "views": 25974,
+   "why": "ИИ не хоронит гуманитарные науки, а может усилить их"
+  },
+  {
+   "url": "https://x.com/GaryMarcus/status/2136811938923307288",
+   "handle": "GaryMarcus",
+   "name": "Gary Marcus",
+   "likes": 110,
+   "replies": 18,
+   "reposts": 8,
+   "quotes": 2,
+   "views": 10907,
+   "why": "Критика прогноза Маска о сверхинтеллекте в 2027"
+  },
+  {
+   "url": "https://x.com/GaryMarcus/status/2136837436625785047",
+   "handle": "GaryMarcus",
+   "name": "Gary Marcus",
+   "likes": 40,
+   "replies": 5,
+   "reposts": 5,
+   "quotes": 1,
+   "views": 4188,
+   "why": "Блокировка критиков сама создаёт эхо-камеру вокруг scaling"
+  },
   {
    "url": "https://x.com/elonmusk/status/2136610716605878511",
    "handle": "elonmusk",
@@ -22,17 +99,6 @@
    "quotes": 79,
    "views": 466384,
    "why": "Сомневается, что первая лаборатория с ASI сможет остановить остальных"
-  },
-  {
-   "url": "https://x.com/emollick/status/2136522121220120739",
-   "handle": "emollick",
-   "name": "Ethan Mollick",
-   "likes": 360,
-   "replies": 136,
-   "reposts": 29,
-   "quotes": 23,
-   "views": 38072,
-   "why": "Сравнивает 3D-реконструкцию библиотеки Эко на Fable 5 и Opus 5.6"
   },
   {
    "url": "https://x.com/mcuban/status/2136539551145382078",
@@ -68,17 +134,6 @@
    "why": "Итоги 2026: отставание open source и риск закрытого ИИ в 2027"
   },
   {
-   "url": "https://x.com/GaryMarcus/status/2136645288668316038",
-   "handle": "GaryMarcus",
-   "name": "Gary Marcus",
-   "likes": 179,
-   "replies": 17,
-   "reposts": 26,
-   "quotes": 1,
-   "views": 9744,
-   "why": "Отвергает тезис, что Anthropic станет следующим Amazon"
-  },
-  {
    "url": "https://x.com/bindureddy/status/2136674336937554420",
    "handle": "bindureddy",
    "name": "Bindu Reddy",
@@ -99,83 +154,6 @@
    "quotes": 1,
    "views": 24860,
    "why": "Спорит, что one-shot Claude убивает не инди-разработку, а плохие продукты"
-  },
-  {
-   "url": "https://x.com/GaryMarcus/status/2136654277460332737",
-   "handle": "GaryMarcus",
-   "name": "Gary Marcus",
-   "likes": 22,
-   "replies": 5,
-   "reposts": 3,
-   "quotes": 0,
-   "views": 4084,
-   "why": "Считает, что чистое масштабирование LLM упёрлось в убывающую отдачу"
-  },
-  {
-   "url": "https://x.com/elonmusk/status/2136330436267622853",
-   "handle": "elonmusk",
-   "name": "Elon Musk",
-   "likes": 29642,
-   "replies": 4089,
-   "reposts": 3573,
-   "quotes": 898,
-   "views": 3538529,
-   "why": "Прогноз: цифровой сверхинтеллект в 2027 превзойдёт почти всех людей"
-  },
-  {
-   "url": "https://x.com/AravSrinivas/status/2136358465413234784",
-   "handle": "AravSrinivas",
-   "name": "Aravind Srinivas",
-   "likes": 283,
-   "replies": 106,
-   "reposts": 12,
-   "quotes": 20,
-   "views": 26604,
-   "why": "Рой агентов собрал survival-игру с трассировкой лучей и шейдерами"
-  },
-  {
-   "url": "https://x.com/AndrewCurran_/status/2136357050024362411",
-   "handle": "AndrewCurran_",
-   "name": "Andrew Curran",
-   "likes": 766,
-   "replies": 78,
-   "reposts": 20,
-   "quotes": 6,
-   "views": 20330,
-   "why": "Аналитик пишет, что стал позитивнее к большим моделям, чем годами"
-  },
-  {
-   "url": "https://x.com/natolambert/status/2136439916573630582",
-   "handle": "natolambert",
-   "name": "Nathan Lambert",
-   "likes": 339,
-   "replies": 12,
-   "reposts": 15,
-   "quotes": 1,
-   "views": 10559,
-   "why": "Исследователь предлагает отложить тревоги об ИИ и оценить участие в эпохе"
-  },
-  {
-   "url": "https://x.com/goodside/status/2136355918786748809",
-   "handle": "goodside",
-   "name": "Riley Goodside",
-   "likes": 202,
-   "replies": 14,
-   "reposts": 10,
-   "quotes": 4,
-   "views": 9809,
-   "why": "Инженер сообщает, что проблемы отказов ChatGPT, которые он отмечал, исправлены"
-  },
-  {
-   "url": "https://x.com/simonw/status/2136490269990396083",
-   "handle": "simonw",
-   "name": "Simon Willison",
-   "likes": 71,
-   "replies": 48,
-   "reposts": 3,
-   "quotes": 1,
-   "views": 6605,
-   "why": "Практик описал, как Claude сделал 3D-рождественскую анимацию"
   }
  ]
 }
