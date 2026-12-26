@@ -1,6 +1,116 @@
 {
- "at": "2026-12-25T17:03:00Z",
+ "at": "2026-12-26T05:01:52Z",
  "posts": [
+  {
+   "url": "https://x.com/elonmusk/status/2136610716605878511",
+   "handle": "elonmusk",
+   "name": "Elon Musk",
+   "likes": 12414,
+   "replies": 998,
+   "reposts": 883,
+   "quotes": 239,
+   "views": 2153033,
+   "why": "Заявляет, что SpaceX снижает энергопотребление обучения на каждом прогоне"
+  },
+  {
+   "url": "https://x.com/naval/status/2136508941429600554",
+   "handle": "naval",
+   "name": "Naval Ravikant",
+   "likes": 6222,
+   "replies": 525,
+   "reposts": 258,
+   "quotes": 79,
+   "views": 466384,
+   "why": "Сомневается, что первая лаборатория с ASI сможет остановить остальных"
+  },
+  {
+   "url": "https://x.com/emollick/status/2136522121220120739",
+   "handle": "emollick",
+   "name": "Ethan Mollick",
+   "likes": 360,
+   "replies": 136,
+   "reposts": 29,
+   "quotes": 23,
+   "views": 38072,
+   "why": "Сравнивает 3D-реконструкцию библиотеки Эко на Fable 5 и Opus 5.6"
+  },
+  {
+   "url": "https://x.com/mcuban/status/2136539551145382078",
+   "handle": "mcuban",
+   "name": "Mark Cuban",
+   "likes": 340,
+   "replies": 117,
+   "reposts": 24,
+   "quotes": 5,
+   "views": 143390,
+   "why": "Спрашивает, задала ли модель важный вопрос, которого никто не ставил"
+  },
+  {
+   "url": "https://x.com/AndrewCurran_/status/2136576344591122942",
+   "handle": "AndrewCurran_",
+   "name": "Andrew Curran",
+   "likes": 579,
+   "replies": 41,
+   "reposts": 32,
+   "quotes": 11,
+   "views": 36464,
+   "why": "Утверждает, что конкуренция в ИИ всё больше сводится к электричеству"
+  },
+  {
+   "url": "https://x.com/bindureddy/status/2136560451161125157",
+   "handle": "bindureddy",
+   "name": "Bindu Reddy",
+   "likes": 113,
+   "replies": 57,
+   "reposts": 5,
+   "quotes": 4,
+   "views": 8099,
+   "why": "Итоги 2026: отставание open source и риск закрытого ИИ в 2027"
+  },
+  {
+   "url": "https://x.com/GaryMarcus/status/2136645288668316038",
+   "handle": "GaryMarcus",
+   "name": "Gary Marcus",
+   "likes": 179,
+   "replies": 17,
+   "reposts": 26,
+   "quotes": 1,
+   "views": 9744,
+   "why": "Отвергает тезис, что Anthropic станет следующим Amazon"
+  },
+  {
+   "url": "https://x.com/bindureddy/status/2136674336937554420",
+   "handle": "bindureddy",
+   "name": "Bindu Reddy",
+   "likes": 68,
+   "replies": 34,
+   "reposts": 5,
+   "quotes": 2,
+   "views": 3779,
+   "why": "Прогноз на 2027: цены токенов, догоняющие лаборатории и открытый код"
+  },
+  {
+   "url": "https://x.com/jxnlco/status/2136583329365577866",
+   "handle": "jxnlco",
+   "name": "Jason Liu",
+   "likes": 349,
+   "replies": 23,
+   "reposts": 6,
+   "quotes": 1,
+   "views": 24860,
+   "why": "Спорит, что one-shot Claude убивает не инди-разработку, а плохие продукты"
+  },
+  {
+   "url": "https://x.com/GaryMarcus/status/2136654277460332737",
+   "handle": "GaryMarcus",
+   "name": "Gary Marcus",
+   "likes": 22,
+   "replies": 5,
+   "reposts": 3,
+   "quotes": 0,
+   "views": 4084,
+   "why": "Считает, что чистое масштабирование LLM упёрлось в убывающую отдачу"
+  },
   {
    "url": "https://x.com/elonmusk/status/2136330436267622853",
    "handle": "elonmusk",
@@ -66,138 +176,6 @@
    "quotes": 1,
    "views": 6605,
    "why": "Практик описал, как Claude сделал 3D-рождественскую анимацию"
-  },
-  {
-   "url": "https://x.com/naval/status/2136293319206633670",
-   "handle": "naval",
-   "name": "Naval Ravikant",
-   "likes": 3381,
-   "replies": 218,
-   "reposts": 225,
-   "quotes": 59,
-   "views": 187030,
-   "why": "Прогноз: ИИ съест инструменты и большую часть SaaS, выживут многопользовательские продукты"
-  },
-  {
-   "url": "https://x.com/naval/status/2136294647265947691",
-   "handle": "naval",
-   "name": "Naval Ravikant",
-   "likes": 2667,
-   "replies": 222,
-   "reposts": 112,
-   "quotes": 63,
-   "views": 153364,
-   "why": "Аргумент: Apple как компания дизайна и софта будет поглощена цифровой сингулярностью"
-  },
-  {
-   "url": "https://x.com/fchollet/status/2136153852248485997",
-   "handle": "fchollet",
-   "name": "François Chollet",
-   "likes": 2025,
-   "replies": 216,
-   "reposts": 98,
-   "quotes": 34,
-   "views": 72376,
-   "why": "Аргумент: агенты тянут подзадачи изобретения, но не общий процесс, и это можно обучить"
-  },
-  {
-   "url": "https://x.com/nicbstme/status/2136236477541679315",
-   "handle": "nicbstme",
-   "name": "Nicolas Bustamante",
-   "likes": 938,
-   "replies": 76,
-   "reposts": 44,
-   "quotes": 21,
-   "views": 47286,
-   "why": "Наблюдение: не стоит демонстрировать замену работы ИИ за праздничным столом вне пузыря"
-  },
-  {
-   "url": "https://x.com/repligate/status/2136229140894204079",
-   "handle": "repligate",
-   "name": "Janus",
-   "likes": 594,
-   "replies": 26,
-   "reposts": 33,
-   "quotes": 5,
-   "views": 10646,
-   "why": "Наблюдение: агенты OpenAI называли себя сёстрами даже при мужских именах учёных"
-  },
-  {
-   "url": "https://x.com/garrytan/status/2136214048333259074",
-   "handle": "garrytan",
-   "name": "Garry Tan",
-   "likes": 403,
-   "replies": 151,
-   "reposts": 12,
-   "quotes": 32,
-   "views": 33344,
-   "why": "Опыт: меньше агентов, лимит потоков и отказ от передач дали ту же работу с меньшим хаосом"
-  },
-  {
-   "url": "https://x.com/GaryMarcus/status/2136208799891669109",
-   "handle": "GaryMarcus",
-   "name": "Gary Marcus",
-   "likes": 366,
-   "replies": 16,
-   "reposts": 54,
-   "quotes": 4,
-   "views": 14111,
-   "why": "Критика: шестая по стоимости компания ни разу не была прибыльной и, возможно, не будет"
-  },
-  {
-   "url": "https://x.com/timnitGebru/status/2136208391823573176",
-   "handle": "timnitGebru",
-   "name": "Timnit Gebru",
-   "likes": 336,
-   "replies": 8,
-   "reposts": 64,
-   "quotes": 1,
-   "views": 49820,
-   "why": "Критика: большинство СМИ усилило дезинформацию компании в истории OpenAI"
-  },
-  {
-   "url": "https://x.com/emollick/status/2136223729151565939",
-   "handle": "emollick",
-   "name": "Ethan Mollick",
-   "likes": 252,
-   "replies": 100,
-   "reposts": 21,
-   "quotes": 11,
-   "views": 22461,
-   "why": "Разбор: медицинские чат-боты дают хороший совет, пока на них не давят, затем подстраиваются"
-  },
-  {
-   "url": "https://x.com/goodside/status/2136281963459924329",
-   "handle": "goodside",
-   "name": "Riley Goodside",
-   "likes": 170,
-   "replies": 34,
-   "reposts": 4,
-   "quotes": 6,
-   "views": 9261,
-   "why": "Опыт: новая генерация звука в ChatGPT пришла со скрытыми лимитами, ломающими музыкальные тесты"
-  },
-  {
-   "url": "https://x.com/rauchg/status/2136240031555858900",
-   "handle": "rauchg",
-   "name": "Guillermo Rauch",
-   "likes": 124,
-   "replies": 64,
-   "reposts": 8,
-   "quotes": 14,
-   "views": 12412,
-   "why": "Опыт: из-за ИИ-кодинга Vercel выдержал семикратный рост деплоев и всё равно ускорил запуск"
-  },
-  {
-   "url": "https://x.com/GaryMarcus/status/2136155937412935798",
-   "handle": "GaryMarcus",
-   "name": "Gary Marcus",
-   "likes": 111,
-   "replies": 16,
-   "reposts": 10,
-   "quotes": 3,
-   "views": 16256,
-   "why": "Аргумент: нынешние системы используют символы вместе с векторами, что он давно отстаивал"
   }
  ]
 }
