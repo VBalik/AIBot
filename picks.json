@@ -1,27 +1,170 @@
 {
- "at": "2026-12-28T05:01:59Z",
+ "at": "2026-12-28T17:02:12Z",
  "posts": [
   {
-   "url": "https://x.com/emollick/status/2137344989386379377",
-   "handle": "emollick",
-   "name": "Ethan Mollick",
-   "likes": 144,
-   "replies": 134,
-   "reposts": 3,
-   "quotes": 8,
-   "views": 18339,
-   "why": "Описывает цикл, когда модель чинит одно и ломает другое"
+   "url": "https://x.com/GergelyOrosz/status/2137509371512811597",
+   "handle": "GergelyOrosz",
+   "name": "Gergely Orosz",
+   "likes": 5641,
+   "replies": 201,
+   "reposts": 517,
+   "quotes": 123,
+   "views": 313449,
+   "why": "Разбор скрытого модуля Claude Desktop и сбор данных устройства"
   },
   {
-   "url": "https://x.com/emollick/status/2137347908483883359",
+   "url": "https://x.com/GaryMarcus/status/2137526178978156644",
+   "handle": "GaryMarcus",
+   "name": "Gary Marcus",
+   "likes": 3050,
+   "replies": 114,
+   "reposts": 665,
+   "quotes": 71,
+   "views": 110046,
+   "why": "Критика Anthropic: десктоп-модуль, летальные решения, права учёных"
+  },
+  {
+   "url": "https://x.com/thdxr/status/2137428144738988251",
+   "handle": "thdxr",
+   "name": "dax",
+   "likes": 3298,
+   "replies": 69,
+   "reposts": 143,
+   "quotes": 11,
+   "views": 121353,
+   "why": "Критика поддержки Anthropic экспортного законопроекта и доверия к safety"
+  },
+  {
+   "url": "https://x.com/thdxr/status/2137414892487680307",
+   "handle": "thdxr",
+   "name": "dax",
+   "likes": 1781,
+   "replies": 20,
+   "reposts": 33,
+   "quotes": 17,
+   "views": 54323,
+   "why": "Даже с теми же ИИ-инструментами люди всё равно удивляют результатом"
+  },
+  {
+   "url": "https://x.com/GergelyOrosz/status/2137549661879583176",
+   "handle": "GergelyOrosz",
+   "name": "Gergely Orosz",
+   "likes": 1551,
+   "replies": 178,
+   "reposts": 49,
+   "quotes": 30,
+   "views": 70685,
+   "why": "Неделя без продуктов Anthropic после модуля, guardrails и игнора промптов"
+  },
+  {
+   "url": "https://x.com/dhh/status/2137558894000181671",
+   "handle": "dhh",
+   "name": "David Heinemeier Hansson",
+   "likes": 1213,
+   "replies": 190,
+   "reposts": 17,
+   "quotes": 19,
+   "views": 56062,
+   "why": "Прогноз: ИИ-рассылки, скорее всего, убьют холодные письма"
+  },
+  {
+   "url": "https://x.com/levelsio/status/2137426912049852442",
+   "handle": "levelsio",
+   "name": "Pieter Levels",
+   "likes": 1054,
+   "replies": 244,
+   "reposts": 46,
+   "quotes": 31,
+   "views": 147456,
+   "why": "Малые команды с ИИ быстрее найма; выгоднее покупать продукты с рвом"
+  },
+  {
+   "url": "https://x.com/GaryMarcus/status/2137508259355639838",
+   "handle": "GaryMarcus",
+   "name": "Gary Marcus",
+   "likes": 757,
+   "replies": 34,
+   "reposts": 122,
+   "quotes": 4,
+   "views": 13423,
+   "why": "Шпионский модуль в Claude Desktop — высокомерная ошибка с юридическим риском"
+  },
+  {
+   "url": "https://x.com/emollick/status/2137462722614776066",
    "handle": "emollick",
    "name": "Ethan Mollick",
-   "likes": 87,
-   "replies": 60,
-   "reposts": 2,
+   "likes": 342,
+   "replies": 261,
+   "reposts": 21,
+   "quotes": 33,
+   "views": 29140,
+   "why": "Прогноз: советам и аудиторам понадобятся свои ИИ-агенты с доступом к данным"
+  },
+  {
+   "url": "https://x.com/VictorTaelin/status/2137566652820500851",
+   "handle": "VictorTaelin",
+   "name": "Victor Taelin",
+   "likes": 521,
+   "replies": 79,
+   "reposts": 27,
+   "quotes": 4,
+   "views": 24737,
+   "why": "Опыт: модель сорвала исследование; скепсис к LLM вне распределения"
+  },
+  {
+   "url": "https://x.com/skirano/status/2137578976478458326",
+   "handle": "skirano",
+   "name": "Pietro Schirano",
+   "likes": 517,
+   "replies": 47,
+   "reposts": 47,
+   "quotes": 7,
+   "views": 13740,
+   "why": "Разбор недели Anthropic: sandbagging, десктоп-модуль и комментарий о убийстве"
+  },
+  {
+   "url": "https://x.com/rasbt/status/2137562319932498005",
+   "handle": "rasbt",
+   "name": "Sebastian Raschka",
+   "likes": 430,
+   "replies": 62,
+   "reposts": 48,
+   "quotes": 8,
+   "views": 17299,
+   "why": "Анализ open-weight релизов: GQA доминирует, MLA и recurrent hybrids растут"
+  },
+  {
+   "url": "https://x.com/emollick/status/2137568257704165653",
+   "handle": "emollick",
+   "name": "Ethan Mollick",
+   "likes": 222,
+   "replies": 132,
+   "reposts": 14,
+   "quotes": 21,
+   "views": 20274,
+   "why": "Проверка 32 графиков Gartner hype cycle: слабый паттерн, цикла нет"
+  },
+  {
+   "url": "https://x.com/amasad/status/2137584473013453165",
+   "handle": "amasad",
+   "name": "Amjad Masad",
+   "likes": 300,
+   "replies": 32,
+   "reposts": 28,
    "quotes": 3,
-   "views": 14631,
-   "why": "Демо опыта: игрушечные миры, собранные Claude"
+   "views": 10097,
+   "why": "Мнение: новые ИИ-платформы берут плату и собирают данные устройства"
+  },
+  {
+   "url": "https://x.com/timnitGebru/status/2137583193679126634",
+   "handle": "timnitGebru",
+   "name": "Timnit Gebru",
+   "likes": 122,
+   "replies": 2,
+   "reposts": 42,
+   "quotes": 0,
+   "views": 2038,
+   "why": "Модуль Claude Desktop назван malware и поводом для преследования"
   },
   {
    "url": "https://x.com/DrEliDavid/status/2137239239863775432",
@@ -33,17 +176,6 @@
    "quotes": 20,
    "views": 84865,
    "why": "Утверждает, что основатели бросили Anthropic из-за риска саботажа"
-  },
-  {
-   "url": "https://x.com/EMostaque/status/2137223477967094046",
-   "handle": "EMostaque",
-   "name": "Emad Mostaque",
-   "likes": 254,
-   "replies": 39,
-   "reposts": 26,
-   "quotes": 7,
-   "views": 16947,
-   "why": "Опыт ночного открытого прогона нескольких ИИ"
   },
   {
    "url": "https://x.com/ClementDelangue/status/2137293881276555480",
@@ -79,17 +211,6 @@
    "why": "Показывает, как расход токенов повышает детализацию 3D"
   },
   {
-   "url": "https://x.com/GaryMarcus/status/2137342471545700506",
-   "handle": "GaryMarcus",
-   "name": "Gary Marcus",
-   "likes": 70,
-   "replies": 15,
-   "reposts": 8,
-   "quotes": 0,
-   "views": 11385,
-   "why": "Узкая сверхчеловечность есть, общей надёжности AGI нет"
-  },
-  {
    "url": "https://x.com/TheZvi/status/2137297146265157649",
    "handle": "TheZvi",
    "name": "Zvi Mowshowitz",
@@ -99,127 +220,6 @@
    "quotes": 0,
    "views": 3740,
    "why": "Спрашивает, участились ли отказы и классификаторы Opus 5.6"
-  },
-  {
-   "url": "https://x.com/natolambert/status/2137223712973988301",
-   "handle": "natolambert",
-   "name": "Nathan Lambert",
-   "likes": 272,
-   "replies": 5,
-   "reposts": 9,
-   "quotes": 0,
-   "views": 31546,
-   "why": "Прогноз: западные open-модели лидируют, китайские держат платформы"
-  },
-  {
-   "url": "https://x.com/TheZvi/status/2137347176443314528",
-   "handle": "TheZvi",
-   "name": "Zvi Mowshowitz",
-   "likes": 141,
-   "replies": 5,
-   "reposts": 9,
-   "quotes": 0,
-   "views": 10646,
-   "why": "Указывает Anthropic на вырезание опасного из сводок Claude"
-  },
-  {
-   "url": "https://x.com/mmitchell_ai/status/2137263451311653365",
-   "handle": "mmitchell_ai",
-   "name": "Margaret Mitchell",
-   "likes": 52,
-   "replies": 4,
-   "reposts": 5,
-   "quotes": 1,
-   "views": 2784,
-   "why": "Призывает спорить об ИИ по измеримому поведению, не по сущности"
-  },
-  {
-   "url": "https://x.com/rasbt/status/2137203059608416596",
-   "handle": "rasbt",
-   "name": "Sebastian Raschka",
-   "likes": 1875,
-   "replies": 151,
-   "reposts": 230,
-   "quotes": 42,
-   "views": 65089,
-   "why": "Итог года: 102 релиза open-weight LLM в 2026"
-  },
-  {
-   "url": "https://x.com/dwarkesh_sp/status/2137186566007120083",
-   "handle": "dwarkesh_sp",
-   "name": "Dwarkesh Patel",
-   "likes": 1516,
-   "replies": 114,
-   "reposts": 55,
-   "quotes": 24,
-   "views": 146992,
-   "why": "Отвергает ярлык сверхинтеллекта для нынешних моделей"
-  },
-  {
-   "url": "https://x.com/satyanadella/status/2137211713187713495",
-   "handle": "satyanadella",
-   "name": "Satya Nadella",
-   "likes": 2829,
-   "replies": 204,
-   "reposts": 378,
-   "quotes": 165,
-   "views": 239110,
-   "why": "Судит момент ИИ по тому, лучше ли живут люди сейчас"
-  },
-  {
-   "url": "https://x.com/levelsio/status/2137130869139931146",
-   "handle": "levelsio",
-   "name": "Pieter Levels",
-   "likes": 1865,
-   "replies": 491,
-   "reposts": 106,
-   "quotes": 129,
-   "views": 147776,
-   "why": "Считает, что ИИ-агенты сделают софт эфемерным и личным"
-  },
-  {
-   "url": "https://x.com/antirez/status/2137111277562478987",
-   "handle": "antirez",
-   "name": "Salvatore Sanfilippo",
-   "likes": 1895,
-   "replies": 126,
-   "reposts": 126,
-   "quotes": 38,
-   "views": 69714,
-   "why": "Опыт теста: Mistral 5 Nano лучшая модель до 100B"
-  },
-  {
-   "url": "https://x.com/mitsuhiko/status/2137142424019615982",
-   "handle": "mitsuhiko",
-   "name": "Armin Ronacher",
-   "likes": 1082,
-   "replies": 65,
-   "reposts": 133,
-   "quotes": 51,
-   "views": 78507,
-   "why": "Признаёт ошибку в оценке моделей и зовёт вернуться к ИИ"
-  },
-  {
-   "url": "https://x.com/AndrewCurran_/status/2137108691266756623",
-   "handle": "AndrewCurran_",
-   "name": "Andrew Curran",
-   "likes": 575,
-   "replies": 61,
-   "reposts": 53,
-   "quotes": 14,
-   "views": 27393,
-   "why": "Спорит, что странное поведение моделей не только от промптов"
-  },
-  {
-   "url": "https://x.com/bindureddy/status/2137195104318460320",
-   "handle": "bindureddy",
-   "name": "Bindu Reddy",
-   "likes": 294,
-   "replies": 80,
-   "reposts": 9,
-   "quotes": 4,
-   "views": 9605,
-   "why": "Считает Gemini Neon лучшей моделью, если Google ускорит её"
   }
  ]
 }
