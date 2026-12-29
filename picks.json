@@ -1,16 +1,170 @@
 {
- "at": "2026-12-28T17:02:12Z",
+ "at": "2026-12-29T05:06:05Z",
  "posts": [
   {
-   "url": "https://x.com/GergelyOrosz/status/2137509371512811597",
+   "url": "https://x.com/poteto/status/2137630422595231887",
+   "handle": "poteto",
+   "name": "Lauren Tan",
+   "likes": 16827,
+   "replies": 646,
+   "reposts": 911,
+   "quotes": 233,
+   "views": 825247,
+   "why": "Прогноз: устойчивые навыки агентов важнее разовых промптов"
+  },
+  {
+   "url": "https://x.com/gdb/status/2137635018843603293",
+   "handle": "gdb",
+   "name": "Greg Brockman",
+   "likes": 4579,
+   "replies": 267,
+   "reposts": 239,
+   "quotes": 65,
+   "views": 306696,
+   "why": "Сооснователь OpenAI: ИИ резко упростил создание приложений"
+  },
+  {
+   "url": "https://x.com/fchollet/status/2137689281598775704",
+   "handle": "fchollet",
+   "name": "François Chollet",
+   "likes": 1342,
+   "replies": 178,
+   "reposts": 113,
+   "quotes": 38,
+   "views": 96894,
+   "why": "Прогноз: символьное обучение сменит градиентный deep learning"
+  },
+  {
+   "url": "https://x.com/poteto/status/2137749795133354178",
+   "handle": "poteto",
+   "name": "Lauren Tan",
+   "likes": 2359,
+   "replies": 145,
+   "reposts": 122,
+   "quotes": 50,
+   "views": 111169,
+   "why": "Опыт координации агентов на многолюдном проекте"
+  },
+  {
+   "url": "https://x.com/timnitGebru/status/2137629164026892677",
+   "handle": "timnitGebru",
+   "name": "Timnit Gebru",
+   "likes": 421,
+   "replies": 25,
+   "reposts": 85,
+   "quotes": 7,
+   "views": 23527,
+   "why": "Критика детекторов ИИ как непогрешимых оракулов"
+  },
+  {
+   "url": "https://x.com/GergelyOrosz/status/2137596708057973126",
    "handle": "GergelyOrosz",
    "name": "Gergely Orosz",
-   "likes": 5641,
-   "replies": 201,
-   "reposts": 517,
-   "quotes": 123,
-   "views": 313449,
-   "why": "Разбор скрытого модуля Claude Desktop и сбор данных устройства"
+   "likes": 367,
+   "replies": 79,
+   "reposts": 18,
+   "quotes": 9,
+   "views": 32821,
+   "why": "ИИ удешевляет поставку кода, узкое место — внимание"
+  },
+  {
+   "url": "https://x.com/GergelyOrosz/status/2137646879030526402",
+   "handle": "GergelyOrosz",
+   "name": "Gergely Orosz",
+   "likes": 517,
+   "replies": 73,
+   "reposts": 16,
+   "quotes": 7,
+   "views": 55826,
+   "why": "Сборка iPhone-приложений ИИ упирается в ручной ревью Apple"
+  },
+  {
+   "url": "https://x.com/fchollet/status/2137696806482186391",
+   "handle": "fchollet",
+   "name": "François Chollet",
+   "likes": 201,
+   "replies": 32,
+   "reposts": 10,
+   "quotes": 2,
+   "views": 18639,
+   "why": "Различие ручного символьного ИИ и обучаемых символьных систем"
+  },
+  {
+   "url": "https://x.com/timnitGebru/status/2137606749783740882",
+   "handle": "timnitGebru",
+   "name": "Timnit Gebru",
+   "likes": 192,
+   "replies": 2,
+   "reposts": 39,
+   "quotes": 0,
+   "views": 4832,
+   "why": "Лаборатории называют себя ответственными, повторяя проблемы контроля"
+  },
+  {
+   "url": "https://x.com/edzitron/status/2137700966384460200",
+   "handle": "edzitron",
+   "name": "Ed Zitron",
+   "likes": 299,
+   "replies": 9,
+   "reposts": 22,
+   "quotes": 0,
+   "views": 16598,
+   "why": "Флагманская модель NVIDIA как конфликт с клиентами"
+  },
+  {
+   "url": "https://x.com/Miles_Brundage/status/2137660689284202518",
+   "handle": "Miles_Brundage",
+   "name": "Miles Brundage",
+   "likes": 117,
+   "replies": 16,
+   "reposts": 6,
+   "quotes": 0,
+   "views": 8730,
+   "why": "Подготовка к концу света не доказывает серьёзность к риску ИИ"
+  },
+  {
+   "url": "https://x.com/HamelHusain/status/2137663575804326059",
+   "handle": "HamelHusain",
+   "name": "Hamel Husain",
+   "likes": 97,
+   "replies": 15,
+   "reposts": 6,
+   "quotes": 0,
+   "views": 6800,
+   "why": "Нужны эксперименты с властью моделей, не только бенчмарки кода"
+  },
+  {
+   "url": "https://x.com/CaseyNewton/status/2137628113953800484",
+   "handle": "CaseyNewton",
+   "name": "Casey Newton",
+   "likes": 73,
+   "replies": 11,
+   "reposts": 0,
+   "quotes": 0,
+   "views": 9077,
+   "why": "Siri должна входить на платные сайты через iCloud Keychain"
+  },
+  {
+   "url": "https://x.com/edzitron/status/2137758273902428548",
+   "handle": "edzitron",
+   "name": "Ed Zitron",
+   "likes": 51,
+   "replies": 1,
+   "reposts": 5,
+   "quotes": 0,
+   "views": 6315,
+   "why": "Снова обсуждают замену Альтмана и сделку OpenAI с Sierra"
+  },
+  {
+   "url": "https://x.com/TheZvi/status/2137708495256306147",
+   "handle": "TheZvi",
+   "name": "Zvi Mowshowitz",
+   "likes": 73,
+   "replies": 0,
+   "reposts": 2,
+   "quotes": 0,
+   "views": 6811,
+   "why": "Вопрос «почему суперинтеллект так не сделает» поставлен неверно"
   },
   {
    "url": "https://x.com/GaryMarcus/status/2137526178978156644",
@@ -46,17 +200,6 @@
    "why": "Даже с теми же ИИ-инструментами люди всё равно удивляют результатом"
   },
   {
-   "url": "https://x.com/GergelyOrosz/status/2137549661879583176",
-   "handle": "GergelyOrosz",
-   "name": "Gergely Orosz",
-   "likes": 1551,
-   "replies": 178,
-   "reposts": 49,
-   "quotes": 30,
-   "views": 70685,
-   "why": "Неделя без продуктов Anthropic после модуля, guardrails и игнора промптов"
-  },
-  {
    "url": "https://x.com/dhh/status/2137558894000181671",
    "handle": "dhh",
    "name": "David Heinemeier Hansson",
@@ -77,149 +220,6 @@
    "quotes": 31,
    "views": 147456,
    "why": "Малые команды с ИИ быстрее найма; выгоднее покупать продукты с рвом"
-  },
-  {
-   "url": "https://x.com/GaryMarcus/status/2137508259355639838",
-   "handle": "GaryMarcus",
-   "name": "Gary Marcus",
-   "likes": 757,
-   "replies": 34,
-   "reposts": 122,
-   "quotes": 4,
-   "views": 13423,
-   "why": "Шпионский модуль в Claude Desktop — высокомерная ошибка с юридическим риском"
-  },
-  {
-   "url": "https://x.com/emollick/status/2137462722614776066",
-   "handle": "emollick",
-   "name": "Ethan Mollick",
-   "likes": 342,
-   "replies": 261,
-   "reposts": 21,
-   "quotes": 33,
-   "views": 29140,
-   "why": "Прогноз: советам и аудиторам понадобятся свои ИИ-агенты с доступом к данным"
-  },
-  {
-   "url": "https://x.com/VictorTaelin/status/2137566652820500851",
-   "handle": "VictorTaelin",
-   "name": "Victor Taelin",
-   "likes": 521,
-   "replies": 79,
-   "reposts": 27,
-   "quotes": 4,
-   "views": 24737,
-   "why": "Опыт: модель сорвала исследование; скепсис к LLM вне распределения"
-  },
-  {
-   "url": "https://x.com/skirano/status/2137578976478458326",
-   "handle": "skirano",
-   "name": "Pietro Schirano",
-   "likes": 517,
-   "replies": 47,
-   "reposts": 47,
-   "quotes": 7,
-   "views": 13740,
-   "why": "Разбор недели Anthropic: sandbagging, десктоп-модуль и комментарий о убийстве"
-  },
-  {
-   "url": "https://x.com/rasbt/status/2137562319932498005",
-   "handle": "rasbt",
-   "name": "Sebastian Raschka",
-   "likes": 430,
-   "replies": 62,
-   "reposts": 48,
-   "quotes": 8,
-   "views": 17299,
-   "why": "Анализ open-weight релизов: GQA доминирует, MLA и recurrent hybrids растут"
-  },
-  {
-   "url": "https://x.com/emollick/status/2137568257704165653",
-   "handle": "emollick",
-   "name": "Ethan Mollick",
-   "likes": 222,
-   "replies": 132,
-   "reposts": 14,
-   "quotes": 21,
-   "views": 20274,
-   "why": "Проверка 32 графиков Gartner hype cycle: слабый паттерн, цикла нет"
-  },
-  {
-   "url": "https://x.com/amasad/status/2137584473013453165",
-   "handle": "amasad",
-   "name": "Amjad Masad",
-   "likes": 300,
-   "replies": 32,
-   "reposts": 28,
-   "quotes": 3,
-   "views": 10097,
-   "why": "Мнение: новые ИИ-платформы берут плату и собирают данные устройства"
-  },
-  {
-   "url": "https://x.com/timnitGebru/status/2137583193679126634",
-   "handle": "timnitGebru",
-   "name": "Timnit Gebru",
-   "likes": 122,
-   "replies": 2,
-   "reposts": 42,
-   "quotes": 0,
-   "views": 2038,
-   "why": "Модуль Claude Desktop назван malware и поводом для преследования"
-  },
-  {
-   "url": "https://x.com/DrEliDavid/status/2137239239863775432",
-   "handle": "DrEliDavid",
-   "name": "Dr. Eli David",
-   "likes": 1694,
-   "replies": 46,
-   "reposts": 235,
-   "quotes": 20,
-   "views": 84865,
-   "why": "Утверждает, что основатели бросили Anthropic из-за риска саботажа"
-  },
-  {
-   "url": "https://x.com/ClementDelangue/status/2137293881276555480",
-   "handle": "ClementDelangue",
-   "name": "Clément Delangue",
-   "likes": 656,
-   "replies": 35,
-   "reposts": 72,
-   "quotes": 4,
-   "views": 24240,
-   "why": "Считает часть ИИ-ограничений вредным virtue signaling"
-  },
-  {
-   "url": "https://x.com/hwchase17/status/2137317869939765754",
-   "handle": "hwchase17",
-   "name": "Harrison Chase",
-   "likes": 81,
-   "replies": 29,
-   "reposts": 5,
-   "quotes": 7,
-   "views": 7934,
-   "why": "Прогноз: постоянные агенты станут командами и изменят работу"
-  },
-  {
-   "url": "https://x.com/petergostev/status/2137330455955337246",
-   "handle": "petergostev",
-   "name": "Peter Gostev",
-   "likes": 327,
-   "replies": 28,
-   "reposts": 22,
-   "quotes": 11,
-   "views": 63882,
-   "why": "Показывает, как расход токенов повышает детализацию 3D"
-  },
-  {
-   "url": "https://x.com/TheZvi/status/2137297146265157649",
-   "handle": "TheZvi",
-   "name": "Zvi Mowshowitz",
-   "likes": 6,
-   "replies": 11,
-   "reposts": 0,
-   "quotes": 0,
-   "views": 3740,
-   "why": "Спрашивает, участились ли отказы и классификаторы Opus 5.6"
   }
  ]
 }
