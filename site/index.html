@@ -493,7 +493,7 @@ const KINDS = ["social", "brief", "news", "analysis"];
 const KIND_RU = { social: "Мнения", brief: "Сводка", news: "Новости", analysis: "Аналитика" };
 const NET_RU = { x: "X", bluesky: "Bluesky" };
 const HOUR = 3600e3;
-const APP_VERSION = "1.4";  // номер выпуска: каждый выложенный выпуск страницы +1 после точки (1.0, 1.1 … 1.9, 1.10); по нему приложение узнаёт, что пора перезагрузиться
+const APP_VERSION = "1.5";  // номер выпуска: каждый выложенный выпуск страницы +1 после точки (1.0, 1.1 … 1.9, 1.10); по нему приложение узнаёт, что пора перезагрузиться
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -925,10 +925,18 @@ function renderAll(keepScroll = false) {
 // Свежесть разделов (решение Валерия 19.12.2026): окна приходят с сервером в feed.json (windows), правка их
 // деплоя не требует. hours — предельный возраст; hot_hours — для очень цитируемых постов «Мнений»;
 // latest — только последняя запись («Сводка»); min_score — порог оценки («Аналитика»: самое резонансное).
-const FRESH_RU = {
-  news: "Тексты за последние 47 часов, обновление каждые 4 часа. ",
-  analysis: "Только самое резонансное за 72 часа, обновление каждые 12 часов. ",
-};
+// срок в подписи раздела берётся из FEED.windows, чтобы новое окно не требовало деплоя
+function spanRu(h) {
+  if (h % 24 === 0 && h >= 72) { const d = h / 24; return d === 7 ? "неделю" : `${d} ${plural(d, "день", "дня", "дней")}`; }
+  return `${h} ${plural(h, "час", "часа", "часов")}`;
+}
+const FRESH_LEAD = { news: "Тексты за последние", analysis: "Лучшее за последние" };
+function freshRu(kind) {
+  const w = ((FEED && FEED.windows) || {})[kind];
+  if (!w || !FRESH_LEAD[kind]) return "";
+  const lead = spanRu(w.hours) === "неделю" ? FRESH_LEAD[kind].replace("последние", "последнюю") : FRESH_LEAD[kind];
+  return `${lead} ${spanRu(w.hours)}, обновление ${EVERY_RU[kind]}. `;
+}
 const EVERY_RU = { social: "каждые 2 часа", brief: "каждые 4 часа", news: "каждые 4 часа", analysis: "каждые 12 часов" };
 function visibleItems(kind) {
   const all = FEED.items.filter((it) => kindOf(it) === kind);
@@ -967,7 +975,7 @@ function renderPane(kind) {
     note.innerHTML = `<b>Мнения</b>: что пишут о развитии ИИ влиятельные люди — самые обсуждаемые посты в X (их отбирает сводка AINews) и в Bluesky за последние сутки (очень цитируемые — за полтора дня).`;
   } else if (f === "all") {
     note.innerHTML = srcs.length
-      ? `<b>${KIND_RU[kind]}</b>: ${srcs.length} ${plural(srcs.length, "источник", "источника", "источников")}. ${FRESH_RU[kind] || ""}Чтобы оставить один, нажмите на его значок вверху.`
+      ? `<b>${KIND_RU[kind]}</b>: ${srcs.length} ${plural(srcs.length, "источник", "источника", "источников")}. ${freshRu(kind)}Чтобы оставить один, нажмите на его значок вверху.`
       : `<b>${KIND_RU[kind]}</b>: источники этого раздела появятся после ближайшего обновления.`;
   } else {
     const s = SOURCES.get(f);

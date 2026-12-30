@@ -95,12 +95,14 @@ WINDOWS = {
     "social": {"hours": 24, "hot_hours": 36},
     "brief": {"hours": 24, "latest": True},
     "news": {"hours": 47},
-    "analysis": {"hours": 72, "min_score": 8},
+    # 30.12.2026: за 72 ч и с оценкой 8+ раздел больше недели стоял пустым (в праздники блоги пишут редко,
+    # 8+ получал примерно один текст из четырёх) — Валерий попросил удлинить срок: неделя и оценка 7+
+    "analysis": {"hours": 168, "min_score": 7},
 }
 KIND_MIN_SCORE = {"analysis": WINDOWS["analysis"]["min_score"]}
 ANALYSIS_HINT = ("Раздел «Аналитика»: 8+ — только резонансные тексты влиятельных авторов, которые широко обсуждают, "
                  "цитируют и на которые ссылаются (новая сильная мысль, важное исследование, громкий прогноз). "
-                 "Добротный, но рядовой пост — не выше 7.")
+                 "7 — сильный текст влиятельного автора с собственной мыслью; рядовой пост или пересказ — не выше 6.")
 # «Мнения»: очень цитируемый или резонансный пост (показывается до hot_hours)
 HOT_X_REACTIONS = 5000      # реакций в «Top tweets» AINews
 # выборка Grok: ветка grok, файл picks.json (только ссылки, ники и числа — ветка публичная, как и data)
@@ -1150,8 +1152,14 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
             live[post.id] = post
             if not feed.get("radar"):
                 known_urls.add(radarmod.norm_url(post.url))
+            floor = max(cfg.show_min_score, feed_min_score(feed, post), KIND_MIN_SCORE.get(kind_of(feed), 0))
+            reuse = None  # оценка из прошлого прогона: порог раздела снизили — пост показывается без повторной оценки
             if data.seen(post.id):
-                continue
+                prev = data.state["posts"][post.id]
+                if (feed.get("radar") or prev.get("status") != "skipped" or (prev.get("score") or 0) < floor
+                        or post.published < oldest):
+                    continue
+                reuse = (prev["score"], prev.get("reason") or "")
             if post.published < oldest:
                 data.mark(post, "old")  # старше, чем раздел показывает, — модель не тратим
                 continue
@@ -1175,8 +1183,7 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
                 taken[issue_key] = taken.get(issue_key, 0) + 1
             stats["new"] += 1
             try:
-                score, reason = writer.score(post)
-                floor = max(cfg.show_min_score, feed_min_score(feed, post), KIND_MIN_SCORE.get(kind_of(feed), 0))
+                score, reason = reuse or writer.score(post)
                 abstract = writer.abstract(post) if score >= floor else None
             except Exception as exc:
                 log.error("Не удалось обработать «%s»: %s", post.title, exc)
