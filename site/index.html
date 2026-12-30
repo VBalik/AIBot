@@ -457,17 +457,9 @@ html:not(.owner) .owner-only { display: none !important; }
     <p><button type="button" class="btn ghost" id="refresh-now">Обновить сейчас</button></p>
     <div class="owner-only">
     <h3>Оценки на всех устройствах</h3>
-    <p class="hint">Оценки и статистика чтения хранятся на этом устройстве. Чтобы они были общими для iPhone и iPad
-      и по ним раз в неделю пересматривались источники, укажите токен GitHub с доступом к закрытому репозиторию.</p>
-    <form class="field" id="sync-form" style="margin-top: .75rem">
-      <label for="gh-token">Токен GitHub (fine-grained)</label>
-      <input id="gh-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
-      <label for="gh-repo" style="margin-top: .75rem">Репозиторий</label>
-      <input id="gh-repo" type="text" autocomplete="off" spellcheck="false" value="VBalik/AIBot-feedback">
-      <div class="row" style="margin-top: .75rem"><button class="btn" type="submit">Сохранить и проверить</button>
-        <button class="btn ghost" type="button" id="sync-off" hidden>Отключить</button></div>
-      <p class="hint" id="sync-status" role="status"></p>
-    </form>
+    <p class="hint">Оценки и статистика чтения с ваших устройств сводятся вместе: по ним сервер отбирает тексты
+      и раз в неделю пересматривает источники. Через сайт они проходят зашифрованными вашим паролем.</p>
+    <p class="hint" id="sync-status" role="status"></p>
     </div>
     <h3>Пароль к переводам</h3>
     <p class="hint" id="pw-state"></p>
@@ -493,7 +485,7 @@ const KINDS = ["social", "brief", "news", "analysis"];
 const KIND_RU = { social: "Мнения", brief: "Сводка", news: "Новости", analysis: "Аналитика" };
 const NET_RU = { x: "X", bluesky: "Bluesky" };
 const HOUR = 3600e3;
-const APP_VERSION = "1.5";  // номер выпуска: каждый выложенный выпуск страницы +1 после точки (1.0, 1.1 … 1.9, 1.10); по нему приложение узнаёт, что пора перезагрузиться
+const APP_VERSION = "1.6";  // номер выпуска: каждый выложенный выпуск страницы +1 после точки (1.0, 1.1 … 1.9, 1.10); по нему приложение узнаёт, что пора перезагрузиться
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -722,50 +714,57 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-/* синхронизация с закрытым репозиторием через GitHub API */
-const sync = { token: store.get("aid.gh.token") || "", repo: store.get("aid.gh.repo") || "VBalik/AIBot-feedback", sha: null, timer: 0, busy: false, last: store.get("aid.gh.last") || "", error: "" };
+/* синхронизация через сайт (/api/feedback, netlify/feedback-core.mjs): файл устройства шифруется ключом дайджеста,
+   пропуск вычисляется из него же — токенов нет. Работает в режиме владельца, когда введён пароль. */
+const sync = { timer: 0, busy: false, last: store.get("aid.sync.last") || "", error: "" };
 
 /* ---------- режим владельца ----------
    Друзьям дайджест показывается без служебного: синхронизации оценок, рейтинга, кандидатов и замен источников.
-   Владелец включает это пятью быстрыми касаниями строки с версией в настройках (там, где уже есть токен, — сразу). */
-let ownerMode = (store.get("aid.owner") ?? (sync.token ? "1" : "0")) === "1";
+   Владелец включает это пятью быстрыми касаниями строки с версией в настройках (он же включает отправку оценок). */
+if (store.get("aid.gh.token")) { if (store.get("aid.owner") == null) store.set("aid.owner", "1"); store.del("aid.gh.token"); }  // до 1.6 — токен GitHub
+let ownerMode = store.get("aid.owner") === "1";
 function applyOwner() { document.documentElement.classList.toggle("owner", ownerMode); }
 applyOwner();
-const ghPath = () => `devices/${DEVICE}.json`;
-async function gh(path, opts = {}) {
-  const r = await fetch(`https://api.github.com/repos/${sync.repo}/contents/${path}`, {
-    ...opts, cache: "no-store",
-    headers: { Authorization: `Bearer ${sync.token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(opts.headers || {}) },
-  });
-  return r;
+const syncRaw = () => { const raw = ownerMode && FEED && FEED.crypto ? store.get(keyName()) : null; return raw ? b64(raw) : null; };
+const toB64 = (bytes) => { let bin = ""; bytes.forEach((b) => (bin += String.fromCharCode(b))); return btoa(bin); };
+async function syncAuth(raw) {
+  const label = new TextEncoder().encode("aibot-feedback");  // та же строка в digest/feedback.py (AUTH_LABEL)
+  const buf = new Uint8Array(raw.length + label.length);
+  buf.set(raw); buf.set(label, raw.length);
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", buf));
+  return "Bearer " + Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
 }
-const b64utf8 = (s) => { const bytes = new TextEncoder().encode(s); let bin = ""; bytes.forEach((b) => (bin += String.fromCharCode(b))); return btoa(bin); };
-const utf8b64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, "")), (c) => c.charCodeAt(0)));
+async function sealMine(raw) {
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
+  const zip = new Blob([JSON.stringify(mine)]).stream().pipeThrough(new CompressionStream("gzip"));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, await new Response(zip).arrayBuffer());
+  return JSON.stringify({ iv: toB64(iv), ct: toB64(new Uint8Array(ct)) });
+}
+// что уже отправлено: если страницу закрыли раньше отправки, оценки уйдут при следующем открытии
+const syncStamp = () => (mine.updated_at ? `${keyName()}|${mine.updated_at}` : "");
+function syncDone() { sync.last = nowIso(); sync.error = ""; store.set("aid.sync.last", sync.last); }
 function scheduleSync() {
-  if (!sync.token) return;
+  if (!syncRaw()) return;
   clearTimeout(sync.timer);
   sync.timer = setTimeout(pushMine, 4000);
 }
-function flushSync() { if (sync.token && sync.timer) { clearTimeout(sync.timer); pushMine(); } }
-async function pushMine(retry = true) {
+function flushSync() { if (sync.timer) { clearTimeout(sync.timer); pushMine(); } }
+async function pushMine() {
   sync.timer = 0;
-  if (!sync.token || !navigator.onLine) return;
+  const raw = syncRaw(), stamp = syncStamp();
+  if (!raw || !navigator.onLine || !stamp || stamp === store.get("aid.sync.sent")) return;
   if (sync.busy) { scheduleSync(); return; }
   sync.busy = true;
   try {
-    if (!sync.sha) {
-      const r = await gh(ghPath());
-      if (r.ok) sync.sha = (await r.json()).sha;
-      else if (r.status !== 404) throw new Error("HTTP " + r.status);
-    }
-    const body = { message: `${DEVICE_NAME}: оценки и чтение`, content: b64utf8(JSON.stringify(mine)) };
-    if (sync.sha) body.sha = sync.sha;
-    const r = await gh(ghPath(), { method: "PUT", body: JSON.stringify(body), keepalive: true });
-    if ((r.status === 409 || r.status === 422) && retry) { sync.sha = null; sync.busy = false; return pushMine(false); }
+    const body = await sealMine(raw);
+    const r = await fetch(`/api/feedback?d=${DEVICE}`, {
+      method: "PUT", body, cache: "no-store", keepalive: body.length < 60000,  // больше 64 КБ с keepalive браузер не шлёт
+      headers: { Authorization: await syncAuth(raw), "Content-Type": "application/json" },
+    });
     if (!r.ok) throw new Error("HTTP " + r.status);
-    sync.sha = (await r.json()).content.sha;
-    sync.last = nowIso(); sync.error = "";
-    store.set("aid.gh.last", sync.last);
+    store.set("aid.sync.sent", stamp);
+    syncDone();
   } catch (e) {
     sync.error = String(e.message || e);
   } finally {
@@ -774,24 +773,30 @@ async function pushMine(retry = true) {
   }
 }
 async function pullOthers() {
-  if (!sync.token || !navigator.onLine) return;
+  const raw = syncRaw();
+  if (!raw || !navigator.onLine) return;
   try {
-    const r = await gh("devices");
-    if (r.status === 404) return;
+    const r = await fetch("/api/feedback", { cache: "no-store", headers: { Authorization: await syncAuth(raw) } });
     if (!r.ok) throw new Error("HTTP " + r.status);
-    const list = (await r.json()).filter((f) => f.type === "file" && f.name.endsWith(".json") && f.name !== `${DEVICE}.json`);
+    const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
     const docs = [];
-    for (const f of list) {
-      const fr = await gh(f.path);
-      if (fr.ok) { try { docs.push(JSON.parse(utf8b64((await fr.json()).content))); } catch {} }
+    for (const [id, blob] of Object.entries((await r.json()).devices || {})) {
+      if (id === DEVICE) continue;
+      try { docs.push(JSON.parse(await gunzip(await decryptRaw(key, blob)))); } catch {}  // зашифрован прежним паролем
     }
     others = docs;
     store.put("aid.fb.others", others);
-    sync.error = "";
+    syncDone();
   } catch (e) {
     sync.error = String(e.message || e);
   }
   renderSyncStatus();
+}
+async function syncNow() {  // включили режим владельца или ввели пароль
+  if (!syncRaw()) return;
+  await pullOthers();
+  await pushMine();
+  renderAll(true);
 }
 
 /* ---------- загрузка, обновление и лента ---------- */
@@ -848,7 +853,7 @@ async function refresh(manual) {
       loadViews(false);
       if (manual || added.length) toast(added.length ? `${added.length} ${plural(added.length, "новый текст", "новых текста", "новых текстов")}` : "Новых текстов нет");
       syncOffline();
-      pullOthers().then(() => renderAll(true));
+      pullOthers().then(() => { renderAll(true); pushMine(); });
     } catch (e) {
       if (manual) toast(navigator.onLine ? "Не удалось обновить" : "Нет сети");
       renderOfflineStatus();
@@ -1214,6 +1219,7 @@ async function unlock(password) {
   const raw = new Uint8Array(await crypto.subtle.exportKey("raw", key));
   store.set(keyName(), btoa(String.fromCharCode(...raw)));
   cryptoKey = key;
+  syncNow();
   setTimeout(syncOffline, 300);  // теперь можно найти иллюстрации внутри переводов и сохранить их
   return true;
 }
@@ -1634,7 +1640,7 @@ $("#sheet-sources").addEventListener("click", (e) => {
   if (back) {
     mine.restore[back.dataset.restore] = nowIso();
     saveMine(); renderSources();
-    toast(sync.token ? "Источник вернётся после ближайшего обновления" : "Чтобы сервер узнал о просьбе, включите синхронизацию в настройках");
+    toast(syncRaw() ? "Источник вернётся после ближайшего обновления" : "Чтобы сервер узнал о просьбе, откройте любую статью и введите пароль");
   }
 });
 
@@ -1642,15 +1648,11 @@ $("#sheet-sources").addEventListener("click", (e) => {
 function renderSyncStatus() {
   const el = $("#sync-status");
   if (!el) return;
-  $("#sync-off").hidden = !sync.token;
-  if (!sync.token) { el.textContent = "Синхронизация выключена: оценки остаются только на этом устройстве."; return; }
-  el.textContent = sync.error
-    ? `Не получилось: ${sync.error}. Проверьте токен и имя репозитория.`
-    : sync.last ? `Синхронизировано ${fmtDate(sync.last, true)}. Устройств: ${others.length + 1}.` : "Токен сохранён, синхронизирую…";
+  el.textContent = !syncRaw() ? "Оценки пока остаются на этом устройстве: откройте любую статью и введите пароль."
+    : sync.error ? `Не получилось отправить: ${sync.error}. Повторю при следующем обновлении.`
+    : sync.last ? `Синхронизировано ${fmtDate(sync.last, true)}. Устройств: ${others.length + 1}.` : "Синхронизирую…";
 }
 function renderSettings() {
-  $("#gh-token").value = sync.token;
-  $("#gh-repo").value = sync.repo;
   $("#refresh-info").textContent = `Приложение обновляет ленту само раз в час и когда вы к нему возвращаетесь, а также если потянуть ленту вниз.` +
     (lastFetch ? ` Последняя проверка: ${fmtDate(new Date(lastFetch).toISOString(), true)}.` : "");
   $("#app-version").textContent = `Версия приложения: ${APP_VERSION}.`;
@@ -1667,22 +1669,6 @@ async function refreshByHand() {
   try { await refresh(true); } finally { b.classList.remove("busy"); b.disabled = false; }
 }
 $("#refresh-btn").addEventListener("click", refreshByHand);
-$("#sync-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  sync.token = $("#gh-token").value.trim();
-  sync.repo = $("#gh-repo").value.trim() || "VBalik/AIBot-feedback";
-  sync.sha = null; sync.error = ""; sync.last = "";
-  store.set("aid.gh.token", sync.token); store.set("aid.gh.repo", sync.repo);
-  renderSyncStatus();
-  if (!sync.token) return;
-  await pushMine();
-  if (!sync.error) await pullOthers();
-  renderAll(true);
-  renderSyncStatus();
-});
-$("#sync-off").addEventListener("click", () => {
-  sync.token = ""; store.del("aid.gh.token"); renderSettings();
-});
 let verTaps = [];
 $("#app-version").addEventListener("click", () => {
   const now = Date.now();
@@ -1692,6 +1678,7 @@ $("#app-version").addEventListener("click", () => {
   ownerMode = !ownerMode;
   store.set("aid.owner", ownerMode ? "1" : "0");
   applyOwner(); renderSettings();
+  syncNow();
   toast(ownerMode ? "Режим владельца: синхронизация оценок и управление источниками" : "Режим владельца выключен");
 });
 $("#forget").addEventListener("click", () => {

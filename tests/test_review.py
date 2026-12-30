@@ -48,30 +48,31 @@ ipad = device_file(
     restore={"zz": "2026-12-20T00:00:00Z"})
 
 
-def gh_handler(req: httpx.Request):
-    assert req.headers["authorization"] == "Bearer fb-token"
-    path = req.url.path
-    if path == "/repos/VBalik/AIBot-feedback/contents/devices":
-        return httpx.Response(200, json=[{"type": "file", "name": "d-1.json", "path": "devices/d-1.json"},
-                                         {"type": "file", "name": "d-2.json", "path": "devices/d-2.json"},
-                                         {"type": "file", "name": "README.md", "path": "devices/README.md"}])
-    name = path.rsplit("/", 1)[-1]
-    doc = {"d-1.json": iphone, "d-2.json": ipad}[name]
-    return httpx.Response(200, json={"content": base64.b64encode(json.dumps(doc).encode()).decode()})
+VAULT = build.Vault("пароль", None, 1000)
 
 
-fb = fbmod.load("fb-token", http=httpx.Client(transport=httpx.MockTransport(gh_handler)))
+def site_handler(req: httpx.Request):
+    assert str(req.url) == "https://site.test/api/feedback"
+    assert req.headers["authorization"] == "Bearer " + fbmod.auth_pass(VAULT.key)
+    return httpx.Response(200, json={"devices": {
+        "d-1": VAULT.encrypt_json(iphone), "d-2": VAULT.encrypt_json(ipad),
+        "d-3": build.Vault("чужой", None, 1000).encrypt_json(ipad)}})  # не нашим ключом — пропускается
+
+
+client = httpx.Client(transport=httpx.MockTransport(site_handler))
+fb = fbmod.load("https://site.test/", VAULT.key, VAULT.decrypt_json, http=client)
+assert fbmod.auth_verifier(VAULT.key) not in (fbmod.auth_pass(VAULT.key), VAULT.key.hex())
 assert fb.devices == 2
 assert fb.ratings["bb-1"]["v"] == 0 and fb.ratings["aa-1"]["v"] == 1, fb.ratings  # побеждает более поздняя оценка
 assert fb.reads["aa-1"]["sec"] == 500 and fb.reads["aa-1"]["p"] == 0.95
 assert fb.pinned() == {"cc"} and fb.restore == {"zz": "2026-12-20T00:00:00Z"}
-assert fbmod.load("", http=None).empty  # без токена — пусто, без ошибок
-denied = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(401, json={})))
+assert fbmod.load("", VAULT.key, VAULT.decrypt_json).empty  # без адреса сайта — пусто, без ошибок
+denied = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(403, json={})))
 try:
-    fbmod.load("bad", http=denied)
+    fbmod.load("https://site.test", VAULT.key, VAULT.decrypt_json, http=denied)
     raise AssertionError("ждали ошибку доступа")
 except RuntimeError as exc:
-    assert "FEEDBACK_TOKEN" in str(exc)
+    assert "403" in str(exc)
 print("оценки: сводка с двух устройств — ok")
 
 

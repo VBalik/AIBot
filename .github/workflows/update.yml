@@ -2,7 +2,7 @@ name: Update digest
 
 # Примерно раз в два часа: читает ленты, пишет абстракты, переводит, публикует данные в ветку `data`
 # и (если задан TELEGRAM_BOT_TOKEN) отправляет готовые статьи в Telegram. Раз в неделю пересматривает источники
-# по оценкам и чтению Валерия (закрытый репозиторий AIBot-feedback, секрет FEEDBACK_TOKEN).
+# по оценкам и чтению Валерия (приходят через сайт зашифрованными, /api/feedback).
 # Ветка `data` перезаписывается одним коммитом (без истории), чтобы репозиторий не разрастался.
 # Netlify собирает только main, поэтому обновления данных не тратят кредиты Netlify.
 
@@ -99,7 +99,6 @@ jobs:
           DIGEST_PASSWORD: ${{ secrets.DIGEST_PASSWORD }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          FEEDBACK_TOKEN: ${{ secrets.FEEDBACK_TOKEN }}
           REVIEW: ${{ inputs.review && 'force' || '' }}
           BRIEF: ${{ inputs.brief && 'force' || '' }}
           SECTIONS: ${{ inputs.sections && 'all' || '' }}
@@ -125,7 +124,6 @@ jobs:
           INTERESTS: ${{ vars.INTERESTS }}
           TELEGRAM_MAX_POSTS_PER_RUN: ${{ vars.TELEGRAM_MAX_POSTS_PER_RUN }}
           SITE_URL: ${{ vars.SITE_URL }}
-          FEEDBACK_REPO: ${{ vars.FEEDBACK_REPO }}
           REVIEW_EVERY_DAYS: ${{ vars.REVIEW_EVERY_DAYS }}
           REVIEW_MIN_SCORE: ${{ vars.REVIEW_MIN_SCORE }}
           REVIEW_KEEP_SCORE: ${{ vars.REVIEW_KEEP_SCORE }}

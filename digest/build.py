@@ -180,8 +180,6 @@ class Config:
     telegram_max_posts: int = 2      # сколько статей отправлять за прогон (пока отлаживаем — немного)
     site_url: str = "https://aidigestbot.netlify.app"
     # оценки и чтение (закрытый репозиторий, куда пишет страница) и еженедельный пересмотр источников
-    feedback_token: str = ""
-    feedback_repo: str = "VBalik/AIBot-feedback"
     review_every_days: int = 7
     review_force: bool = False
     brief_force: bool = False        # BRIEF=force: переписать сводку сейчас, не дожидаясь её срока
@@ -225,8 +223,6 @@ class Config:
             telegram_chat_id=_env("TELEGRAM_CHAT_ID", "").strip(),
             telegram_max_posts=int(e("TELEGRAM_MAX_POSTS_PER_RUN", "telegram_max_posts")),
             site_url=e("SITE_URL", "site_url"),
-            feedback_token=_env("FEEDBACK_TOKEN", ""),
-            feedback_repo=e("FEEDBACK_REPO", "feedback_repo"),
             review_every_days=int(e("REVIEW_EVERY_DAYS", "review_every_days")),
             review_force=_env("REVIEW", "").lower() in ("1", "true", "yes", "force"),
             brief_force=_env("BRIEF", "").lower() in ("1", "true", "yes", "force"),
@@ -1446,9 +1442,9 @@ def main() -> None:
     vault = Vault(cfg.password, data.crypto, cfg.kdf_iterations)
     tg = telegram.TelegramAPI(cfg.telegram_token) if cfg.telegram_token else None
     try:
-        fb = fbmod.load(cfg.feedback_token, cfg.feedback_repo)
-        if cfg.feedback_token:
-            log.info("Оценки: устройств %d, оценок %d, прочитано %d", fb.devices, len(fb.ratings), len(fb.reads))
+        _write_json(data.root / "feedback-auth.json", {"verifier": fbmod.auth_verifier(vault.key)})
+        fb = fbmod.load(cfg.site_url, vault.key, vault.decrypt_json)
+        log.info("Оценки: устройств %d, оценок %d, прочитано %d", fb.devices, len(fb.ratings), len(fb.reads))
     except Exception as exc:  # noqa: BLE001
         log.warning("Оценки не загрузились: %s", exc)
         print(f"::warning::{redact(str(exc))}")
