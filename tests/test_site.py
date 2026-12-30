@@ -3,7 +3,7 @@
 Запуск: python tests/test_build.py && python tests/test_site.py
 Скриншоты сохраняются в tests/out/.
 """
-import base64, copy, functools, http.server, json, os, re, shutil, threading
+import base64, copy, functools, http.server, json, os, re, shutil, sys, threading
 from pathlib import Path
 
 os.environ["PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS"] = "1"  # route видит и запросы service worker
@@ -90,34 +90,28 @@ def stub_external(ctx):
 VIEWS = []
 
 
-# ---------- имитация GitHub API (закрытый репозиторий с оценками) ----------
-GH = {"puts": [], "files": {}}
+# ---------- имитация /api/feedback: файлы устройств, зашифрованные ключом дайджеста ----------
+sys.path.insert(0, str(ROOT / "digest"))
+import build  # noqa: E402
+import feedback as fbmod  # noqa: E402
+
+VAULT = build.Vault(PASSWORD, feed["crypto"], feed["crypto"]["iterations"])  # как у сборщика
 OTHER = {"version": 1, "device": "d-ipad", "name": "iPad", "updated_at": "2026-11-18T08:00:00Z",
          "ratings": {ITEM["dwarkesh"]["id"]: {"v": 1, "at": "2026-11-18T08:00:00Z", "s": "dwarkesh"}},
          "reads": {}, "pins": {}, "restore": {}}
+FB = {"puts": [], "files": {"d-ipad": VAULT.encrypt_json(OTHER), "d-broken": {"iv": "AAAAAAAAAAAAAAAA", "ct": "AAAA"}}, "calls": 0}
 
 
-def github(route):
+def feedback_api(route):
     req = route.request
-    assert req.headers.get("authorization") == "Bearer test-token", req.headers
-    path = req.url.split("/contents/", 1)[1]
-    cors = {"Access-Control-Allow-Origin": "*"}
-    if req.method == "GET" and path == "devices":
-        files = [{"type": "file", "name": "d-ipad.json", "path": "devices/d-ipad.json"}] + \
-                [{"type": "file", "name": p.split("/")[-1], "path": p} for p in GH["files"]]
-        return route.fulfill(status=200, json=files, headers=cors)
-    if req.method == "GET" and path == "devices/d-ipad.json":
-        return route.fulfill(status=200, json={"sha": "s0", "content": base64.b64encode(json.dumps(OTHER).encode()).decode()}, headers=cors)
+    FB["calls"] += 1
+    assert req.headers.get("authorization") == "Bearer " + fbmod.auth_pass(VAULT.key), req.headers
     if req.method == "GET":
-        if path in GH["files"]:
-            return route.fulfill(status=200, json={"sha": GH["files"][path], "content": ""}, headers=cors)
-        return route.fulfill(status=404, json={"message": "Not Found"}, headers=cors)
-    if req.method == "PUT":
-        body = json.loads(req.post_data)
-        GH["puts"].append((path, body))
-        GH["files"][path] = f"s{len(GH['puts'])}"
-        return route.fulfill(status=201, json={"content": {"sha": GH["files"][path]}}, headers=cors)
-    return route.fulfill(status=204, headers=cors)
+        return route.fulfill(status=200, json={"devices": FB["files"]})
+    device = req.url.split("?d=", 1)[1]
+    FB["files"][device] = json.loads(req.post_data)
+    FB["puts"].append((device, VAULT.decrypt_json(FB["files"][device])))
+    return route.fulfill(status=200, json={"ok": True})
 
 
 def touch(page, sel, y0, y1, steps=8):
@@ -148,12 +142,10 @@ with sync_playwright() as p:
     browser = p.chromium.launch()
     ctx = stub_external(browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True,
                                            user_agent=IPHONE_UA))  # iPhone: перехват касания строки состояния
-    ctx.route("https://api.github.com/**", github)
+    ctx.route("**/api/feedback**", feedback_api)
     page = ctx.new_page()
     page.on("pageerror", lambda e: errors.append(str(e)))
-    # 404 от GitHub API на ещё не созданный файл устройства — штатный ответ, не ошибка страницы
     page.on("console", lambda m: m.type == "error" and "ERR_TUNNEL_CONNECTION_FAILED" not in m.text
-            and "api.github.com" not in (m.location or {}).get("url", "")
             and "icons/missing.png" not in (m.location or {}).get("url", "") and errors.append(m.text))  # значок пропал нарочно
 
     page.goto(URL)
@@ -178,7 +170,7 @@ with sync_playwright() as p:
     assert page.inner_text("#updated").startswith("Обновлено ")
     # под названием — версия и просмотры «сегодня/всего»; браузер под управлением программы не считается
     page.wait_for_function("document.getElementById('release').textContent.endsWith('3/41')")
-    assert page.inner_text("#release") == "1.5, 3/41", page.inner_text("#release")
+    assert page.inner_text("#release") == "1.6, 3/41", page.inner_text("#release")
     assert VIEWS and set(VIEWS) == {"GET"}, VIEWS
     st_box, name_box = page.locator(".status").bounding_box(), page.locator("#to-top").bounding_box()
     assert abs(st_box["x"] - name_box["x"]) < 1 and st_box["y"] >= name_box["y"] + name_box["height"] - 1, (st_box, name_box)
@@ -497,15 +489,16 @@ with sync_playwright() as p:
     assert "Откуда берутся тексты" in page.inner_text("#src-explain")
     page.screenshot(path=str(OUT / "9a-sources-friends.png"))
     page.click("#sheet-sources [data-close]")
+    assert FB["calls"] == 0  # оценки друзей никуда не уходят
     # в настройках нет синхронизации; пять быстрых касаний версии включают режим владельца
     page.click("#open-settings")
     page.wait_for_selector("#sheet-settings:not([hidden])")
-    assert page.is_hidden("#sync-form") and page.is_visible("#forget")  # пароль на этом устройстве введён
+    assert page.is_hidden("#sync-status") and page.is_visible("#forget")  # пароль на этом устройстве введён
     for _ in range(4):
         page.click("#app-version")
-    assert page.is_hidden("#sync-form")
+    assert page.is_hidden("#sync-status")
     page.click("#app-version")
-    assert page.is_visible("#sync-form") and page.evaluate("localStorage.getItem('aid.owner')") == "1"
+    assert page.is_visible("#sync-status") and page.evaluate("localStorage.getItem('aid.owner')") == "1"
     page.click("#sheet-settings [data-close]")
 
     # источники у владельца: рейтинг раздела, закрепление, история и «вернуть»
@@ -527,27 +520,30 @@ with sync_playwright() as p:
     assert fb["pins"]["interconnects"]["v"] is True and "willison" in fb["restore"]
     page.click("#sheet-sources [data-close]")
 
-    # синхронизация оценок через GitHub: свой файл уходит, оценка с iPad приходит
+    # синхронизация оценок через сайт: свой файл уходит зашифрованным, оценка с iPad приходит
     page.click("#open-settings")
     page.wait_for_selector("#sheet-settings:not([hidden])")
     assert "Версия приложения" in page.inner_text("#app-version")
-    page.fill("#gh-token", "test-token")
-    page.click("#sync-form button[type=submit]")
     page.wait_for_function("document.getElementById('sync-status').textContent.includes('Устройств: 2')", timeout=10000)
     assert "Синхронизировано" in page.inner_text("#sync-status")
-    path, body = GH["puts"][-1]
-    assert path.startswith("devices/d-") and path.endswith(".json")
-    doc = json.loads(base64.b64decode(body["content"]).decode())
+    page.wait_for_timeout(4600)  # закрепление и «вернуть» уходят через 4 секунды
+    device, doc = FB["puts"][-1]
+    assert re.fullmatch(r"d-[0-9a-f]{10}", device), device
     assert doc["ratings"][ia]["v"] == 1 and doc["pins"]["interconnects"]["v"] and doc["reads"][ia]["p"] >= 0.95
+    assert "willison" in doc["restore"]
     page.screenshot(path=str(OUT / "10-settings.png"))
     page.click("#sheet-settings [data-close]")
     dw = ITEM["dwarkesh"]["id"]
     assert page.get_attribute(f'.entry[data-id="{dw}"] .rate .up', "aria-pressed") == "true"  # оценка с iPad
-    n_puts = len(GH["puts"])
+    n_puts = len(FB["puts"])
     page.click(f'.entry[data-id="{dw}"] .rate .down')
-    page.wait_for_function(f"window.__n = {n_puts}; true")
     page.wait_for_timeout(4600)  # отправка через 4 секунды после последней оценки
-    assert len(GH["puts"]) == n_puts + 1 and GH["puts"][-1][1].get("sha"), GH["puts"][-1]
+    assert len(FB["puts"]) == n_puts + 1 and FB["puts"][-1][1]["ratings"][dw]["v"] == -1
+    # сводка сборщика из тех же файлов: побеждает поздняя оценка, испорченный файл не мешает
+    import httpx
+    got = fbmod.load("https://site.test/", VAULT.key, VAULT.decrypt_json, http=httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"devices": FB["files"]}))))
+    assert got.devices == 2 and got.ratings[dw]["v"] == -1 and got.ratings[ia]["v"] == 1
 
     # «потяните, чтобы обновить»: на сервере появился новый текст
     fresh = copy.deepcopy(ITEM["latentspace"])
@@ -608,7 +604,7 @@ with sync_playwright() as p:
     # на новом устройстве без пароля ссылки «Забыть пароль» нет (раньше её показывало правило all: unset)
     dp.click("#open-settings")
     dp.wait_for_selector("#sheet-settings:not([hidden])")
-    assert dp.is_hidden("#forget") and dp.is_hidden("#sync-form")
+    assert dp.is_hidden("#forget") and dp.is_hidden("#sync-status")
     assert "спросят один раз" in dp.inner_text("#pw-state")
     dp.click("#sheet-settings [data-close]")
 

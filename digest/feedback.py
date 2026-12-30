@@ -1,8 +1,8 @@
 """Оценки и статистика чтения Валерия.
 
-Страница (а потом и приложение) на каждом устройстве ведёт свой файл devices/<id>.json в закрытом репозитории
-VBalik/AIBot-feedback и записывает его через GitHub API. Свой файл у каждого устройства — значит, iPhone и iPad
-никогда не перезаписывают друг друга; сборщик и страница сводят файлы вместе.
+Страница (а потом и приложение) на каждом устройстве ведёт свой файл, шифрует его ключом дайджеста и отправляет
+на сайт (/api/feedback, netlify/feedback-core.mjs). Свой файл у каждого устройства — значит, iPhone и iPad никогда
+не перезаписывают друг друга; сборщик и страница сводят файлы вместе. Токенов нет: пропуск вычисляется из пароля.
 
 Формат файла устройства:
     {"version": 1, "device": "d-…", "name": "iPhone", "updated_at": "…",
@@ -16,8 +16,7 @@ VBalik/AIBot-feedback и записывает его через GitHub API. Св
 """
 from __future__ import annotations
 
-import base64
-import json
+import hashlib
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -25,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 
 log = logging.getLogger("ai-digest")
-DEFAULT_REPO = "VBalik/AIBot-feedback"
+AUTH_LABEL = b"aibot-feedback"  # та же строка в site/index.html (syncAuth)
 
 
 @dataclass
@@ -72,29 +71,30 @@ class Feedback:
         return not (self.ratings or self.reads)
 
 
-def load(token: str, repo: str = DEFAULT_REPO, http: httpx.Client | None = None) -> Feedback:
-    """Читает все файлы устройств. Без токена или при ошибке — пустая сводка (пересмотр тогда ничего не убирает)."""
+def auth_pass(key: bytes) -> str:
+    """Пропуск к /api/feedback: его может вычислить только тот, кто знает пароль дайджеста."""
+    return hashlib.sha256(key + AUTH_LABEL).hexdigest()
+
+
+def auth_verifier(key: bytes) -> str:
+    """Хэш пропуска — публикуется в ветке data (feedback-auth.json), по нему сайт проверяет пропуск."""
+    return hashlib.sha256(auth_pass(key).encode()).hexdigest()
+
+
+def load(site_url: str, key: bytes, decrypt, http: httpx.Client | None = None) -> Feedback:
+    """Забирает с сайта файлы всех устройств и расшифровывает их (decrypt — Vault.decrypt_json)."""
     fb = Feedback()
-    if not token:
+    if not site_url:
         return fb
     http = http or httpx.Client(timeout=30)
-    headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
-               "X-GitHub-Api-Version": "2022-11-28"}
-    r = http.get(f"https://api.github.com/repos/{repo}/contents/devices", headers=headers)
-    if r.status_code == 404:
-        return fb  # ни одно устройство ещё ничего не записало
-    if r.status_code in (401, 403):
-        raise RuntimeError(f"Оценки: нет доступа к {repo} (HTTP {r.status_code}) — проверьте секрет FEEDBACK_TOKEN")
-    r.raise_for_status()
-    for entry in r.json():
-        if entry.get("type") != "file" or not entry["name"].endswith(".json"):
-            continue
-        f = http.get(f"https://api.github.com/repos/{repo}/contents/{entry['path']}", headers=headers)
-        f.raise_for_status()
+    r = http.get(site_url.rstrip("/") + "/api/feedback", headers={"Authorization": f"Bearer {auth_pass(key)}"})
+    if r.status_code != 200:
+        raise RuntimeError(f"сайт не отдал оценки (HTTP {r.status_code})")
+    for name, blob in sorted((r.json().get("devices") or {}).items()):
         try:
-            fb.merge(json.loads(base64.b64decode(f.json()["content"]).decode("utf-8")))
-        except (ValueError, KeyError) as exc:
-            log.warning("Оценки: файл %s не прочитан: %s", entry["path"], exc)
+            fb.merge(decrypt(blob))
+        except Exception as exc:  # noqa: BLE001 — чужой или испорченный файл не мешает остальным
+            log.warning("Оценки: файл %s не прочитан: %s", name, type(exc).__name__)
     return fb
 
 
