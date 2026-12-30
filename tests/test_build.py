@@ -75,7 +75,7 @@ def rss(items):
 FEEDS_XML = {
     "importai": rss([("ia-1", "Import AI 481: AI sub-contractors &amp; more", 1, rich),
                      ("ia-old", "Ancient post", 60, "<p>old</p>"),
-                     ("ia-stale", "Four days old analysis", 3.5, rich)]),
+                     ("ia-stale", "Four days old analysis", 8, rich)]),
     "latentspace": rss([("ls-news", "[AINews] Daily recap", 0.5, rich),
                         ("ls-1", "Building Visual Intelligence", 2, rich)]),
     "interconnects": rss([("ic-paid", "How big is the open model economy today?", 2.8, paywalled),
@@ -279,7 +279,7 @@ def check_sections():
     assert "analysis" in build.due_sections(st, t + timedelta(hours=11, minutes=31))
     assert build.due_sections(st, t, force=True) == set(build.SECTION_HOURS)
     assert build.max_age("news") == timedelta(hours=47) and build.max_age("social") == timedelta(hours=36)
-    assert build.max_age("analysis") == timedelta(hours=72)
+    assert build.max_age("analysis") == timedelta(hours=168)
     print("разделы: расписание 2/4/4/12 ч, предельный возраст — ok")
 
 
@@ -515,7 +515,7 @@ def main():
     assert state["compare_done"] == {"claude": 1}
     stale = next(v for v in state["posts"].values() if v["title"] == "Four days old analysis")
     assert stale["status"] == "old"  # старше 72 ч — «Аналитика» его не показывает, модель не тратится
-    assert feed["windows"]["news"]["hours"] == 47 and feed["windows"]["analysis"]["min_score"] == 8
+    assert feed["windows"]["news"]["hours"] == 47 and feed["windows"]["analysis"]["min_score"] == 7
     assert set(feed["sections_at"]) == {"social", "brief", "news", "analysis"}
     # раздел, который недавно обновлялся, не проверяется, а его непереведённые посты ждут следующего раза
     data = build.DataDir(OUT)
@@ -529,6 +529,22 @@ def main():
     assert sum(it["full"] == "pending" for it in data.items.values()) == pending_before
     assert not any(it["full"] == "unavailable" for it in data.items.values())
     print("разделы: недавно обновлённый раздел не проверяется, переводы ждут — ok")
+    # порог раздела снизили (30.12.2026: «Аналитика» 8+ → 7+): пропущенный пост с оценкой не ниже порога
+    # показывается при следующем обновлении раздела без повторной оценки
+    reuse_dir = OUT.parent / "data-reuse"  # копия: данные OUT дальше нужны test_site.py без изменений
+    shutil.rmtree(reuse_dir, ignore_errors=True)
+    shutil.copytree(OUT, reuse_dir)
+    data = build.DataDir(reuse_dir)
+    pid, prev = next((k, v) for k, v in data.state["posts"].items() if v["status"] == "skipped")
+    prev["score"] = 7
+    data.state.pop("sections", None)
+    data.save()
+    before = dict(calls)
+    run_pass(cfg, reuse_dir)
+    data = build.DataDir(reuse_dir)
+    assert pid in data.items and data.items[pid]["score"] == 7 and data.state["posts"][pid]["status"] == "shown"
+    assert calls["g_score"] == before["g_score"] and calls["g_abstract"] == before["g_abstract"] + 1
+    print("порог снижен: прежде пропущенный пост показан без повторной оценки — ok")
     lr = state["last_run"]
     assert lr["engine"] == "gemini" and lr["stats"]["translated"] == 1 and lr["stats"]["api_errors"] == 0
     assert any("Simon Willison" in e for e in lr["errors"])

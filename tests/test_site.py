@@ -178,7 +178,7 @@ with sync_playwright() as p:
     assert page.inner_text("#updated").startswith("Обновлено ")
     # под названием — версия и просмотры «сегодня/всего»; браузер под управлением программы не считается
     page.wait_for_function("document.getElementById('release').textContent.endsWith('3/41')")
-    assert page.inner_text("#release") == "1.4, 3/41", page.inner_text("#release")
+    assert page.inner_text("#release") == "1.5, 3/41", page.inner_text("#release")
     assert VIEWS and set(VIEWS) == {"GET"}, VIEWS
     st_box, name_box = page.locator(".status").bounding_box(), page.locator("#to-top").bounding_box()
     assert abs(st_box["x"] - name_box["x"]) < 1 and st_box["y"] >= name_box["y"] + name_box["height"] - 1, (st_box, name_box)
@@ -712,13 +712,13 @@ with sync_playwright() as p:
     wp.keyboard.press("r")
     wp.wait_for_function("document.getElementById('toast').textContent.includes('Новых текстов нет')", timeout=10000)
 
-    # окна свежести из feed.json (19.12.2026): новости 47 ч, мнения 24 ч (цитируемые 36), аналитика 72 ч и оценка 8+,
+    # окна свежести из feed.json (19.12.2026): новости 47 ч, мнения 24 ч (цитируемые 36), аналитика неделя и оценка 7+ (с 30.12.2026),
     # сводка — только последняя за сутки
     import datetime as dt
     ago = lambda h: (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M:%SZ")
     feed4 = json.loads((UI / "feed.json").read_text())
     feed4["windows"] = {"social": {"hours": 24, "hot_hours": 36}, "brief": {"hours": 24, "latest": True},
-                        "news": {"hours": 47}, "analysis": {"hours": 72, "min_score": 8}}
+                        "news": {"hours": 47}, "analysis": {"hours": 168, "min_score": 7}}
     base = {k: v for k, v in ITEM["latentspace"].items() if k not in ("alt",)}
     soc = next(it for it in feed4["items"] if it.get("net") == "x")
     brf = next(it for it in feed4["items"] if it["source"] == "brief")
@@ -728,8 +728,8 @@ with sync_playwright() as p:
         mk(base, "news-10h", published=ago(10)), mk(base, "news-50h", published=ago(50)),
         mk(soc, "soc-20h", published=ago(20)), mk(soc, "soc-30h", published=ago(30)),
         mk(soc, "soc-30h-hot", published=ago(30), hot=True), mk(soc, "soc-40h-hot", published=ago(40), hot=True),
-        mk(ana, "ana-60h-9", published=ago(60), score=9), mk(ana, "ana-60h-7", published=ago(60), score=7),
-        mk(ana, "ana-80h-9", published=ago(80), score=9),
+        mk(ana, "ana-60h-9", published=ago(60), score=9), mk(ana, "ana-60h-6", published=ago(60), score=6),
+        mk(ana, "ana-150h-7", published=ago(150), score=7), mk(ana, "ana-180h-9", published=ago(180), score=9),
         mk(brf, "brief-new", published=ago(2)), mk(brf, "brief-old", published=ago(6)),
     ], key=lambda it: it["published"], reverse=True)
     (UI / "feed.json").write_text(json.dumps(feed4, ensure_ascii=False))
@@ -738,8 +738,9 @@ with sync_playwright() as p:
     shown = {k: [t.split("\n")[-1] for t in wp.locator(f"#pane-{k} .entry-title").all_inner_texts()]
              for k in ("social", "brief", "news", "analysis")}
     assert shown == {"social": ["Окно soc-20h", "Окно soc-30h-hot"], "brief": ["Окно brief-new"],
-                     "news": ["Окно news-10h"], "analysis": ["Окно ana-60h-9"]}, shown
+                     "news": ["Окно news-10h"], "analysis": ["Окно ana-60h-9", "Окно ana-150h-7"]}, shown
     assert "47 часов" in wp.inner_text("#pane-news .source-note")
+    assert "Лучшее за последнюю неделю" in wp.inner_text("#pane-analysis .source-note"), wp.inner_text("#pane-analysis .source-note")
     # тексты разбиты по дням
     assert wp.locator("#pane-news .day").count() == 1 and wp.locator("#pane-social .day").count() >= 1
     browser.close()
