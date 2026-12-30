@@ -986,6 +986,11 @@ def feed_min_score(feed: dict, post: Post) -> int:
     return feed.get("min_score", 0)
 
 
+def with_bonus(score: int, adj: int) -> int:
+    """Оценка модели с поправкой по 👍/👎 (feedback.vote_bonus); непрошедший оценку пост (0) не поднимается."""
+    return max(1, min(10, score + adj)) if score else 0
+
+
 def full_status_for(cfg: Config, post: Post, score: int) -> str:
     if score < max(cfg.translate_min_score, feed_min_score(post.feed, post)):
         return "below"
@@ -1133,6 +1138,10 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
             key = (p.get("source"), p.get("issue") or p.get("published"))
             taken[key] = taken.get(key, 0) + 1
     authors = author_history(data)  # «Мнения»: лимит постов одного человека
+    bonus = fbmod.vote_bonus(fb, data.state["posts"], data.items) if fb is not None else {}
+    if bonus:
+        log.info("Поправка по 👍/👎: +1 у %d, −1 у %d", sum(b > 0 for b in bonus.values()),
+                 sum(b < 0 for b in bonus.values()))
     for feed in sorted(data.sources.active(), key=lambda f: bool(f.get("radar"))):
         if feed.get("kind") == "brief":
             continue  # сводку дня сервер пишет сам (шаг 3б), это не лента
@@ -1153,10 +1162,13 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
             if not feed.get("radar"):
                 known_urls.add(radarmod.norm_url(post.url))
             floor = max(cfg.show_min_score, feed_min_score(feed, post), KIND_MIN_SCORE.get(kind_of(feed), 0))
-            reuse = None  # оценка из прошлого прогона: порог раздела снизили — пост показывается без повторной оценки
+            adj = bonus.get(fbmod.vote_key(feed["id"], post.meta.get("handle"),
+                                           radarmod.site_label(post.url) if feed.get("radar") else None), 0)
+            # оценка из прошлого прогона: порог раздела снизили (или 👍 дали прибавку) — без повторной оценки
+            reuse = None
             if data.seen(post.id):
                 prev = data.state["posts"][post.id]
-                if (feed.get("radar") or prev.get("status") != "skipped" or (prev.get("score") or 0) < floor
+                if (feed.get("radar") or prev.get("status") != "skipped" or with_bonus(prev.get("score") or 0, adj) < floor
                         or post.published < oldest):
                     continue
                 reuse = (prev["score"], prev.get("reason") or "")
@@ -1183,7 +1195,8 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
                 taken[issue_key] = taken.get(issue_key, 0) + 1
             stats["new"] += 1
             try:
-                score, reason = reuse or writer.score(post)
+                raw, reason = reuse or writer.score(post)
+                score = with_bonus(raw, adj)  # на странице — с поправкой, в state.json — оценка модели
                 abstract = writer.abstract(post) if score >= floor else None
             except Exception as exc:
                 log.error("Не удалось обработать «%s»: %s", post.title, exc)
@@ -1209,7 +1222,7 @@ def run(cfg: Config, data: DataDir, writer: Writer, vault: Vault, fetch=fetch_fe
                     data.items[post.id]["via"] = radarmod.site_label(post.url)  # первоисточник; подборка — source
                 known_urls.add(radarmod.norm_url(post.url))
                 stats["shown"] += 1
-            data.mark(post, "shown" if abstract else "skipped", score, reason)
+            data.mark(post, "shown" if abstract else "skipped", raw, reason)
             if post.meta.get("handle"):
                 authors.setdefault(post.meta["handle"].lower(), []).append((post.published, bool(abstract)))
             log.info("[%2d] %-9s %s — %s", score, "показан" if abstract else "пропущен", post.title, reason)
