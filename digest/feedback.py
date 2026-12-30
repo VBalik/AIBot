@@ -141,3 +141,36 @@ def source_stats(fb: Feedback, posts_state: dict, items: dict, days: int = 56,
     for x in stats.values():
         x["score"] = round((x["opened"] + x["finished"] + 2 * x["likes"] - 3 * x["dislikes"] + 1) / (x["shown"] + 2), 3)
     return stats
+
+
+# Поправка к оценке статьи по 👍/👎 (30.12.2026). Нарочно маленькая: ±1 и только при явном перевесе.
+VOTE_MIN_NET = 3        # перевес 👍 над 👎 (или наоборот), с которого поправка включается
+VOTE_MIN_SHARE = 0.5    # и он не меньше такой доли всех оценок источника: 10 против 7 — ещё не явный
+
+
+def vote_key(source: str | None, handle: str | None = None, via: str | None = None) -> str | None:
+    """Кого оценивает палец. В «Мнениях» источник — вся соцсеть, в подборке TLDR — вся подборка,
+    поэтому там поправку получает автор поста или сайт статьи, а не раздел целиком."""
+    if handle:
+        return "@" + handle.lower()
+    if via:
+        return "site:" + via.lower()
+    return source
+
+
+def vote_bonus(fb: Feedback, posts_state: dict, items: dict, days: int = 56,
+               now: datetime | None = None) -> dict[str, int]:
+    """{ключ vote_key: +1 | −1} — кому при отборе прибавить или убавить балл. Без явного перевеса ключа нет."""
+    now = now or datetime.now(timezone.utc)
+    since = (now - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    votes: dict[str, list[int]] = {}
+    for pid, r in fb.ratings.items():
+        if not r["v"] or r.get("at", "") < since:
+            continue
+        p, it = posts_state.get(pid) or {}, items.get(pid) or {}
+        key = vote_key(r.get("s") or p.get("source") or it.get("source"),
+                       p.get("handle") or it.get("handle"), it.get("via"))
+        if key:
+            votes.setdefault(key, []).append(r["v"])
+    return {key: 1 if sum(v) > 0 else -1 for key, v in votes.items()
+            if abs(sum(v)) >= VOTE_MIN_NET and abs(sum(v)) >= VOTE_MIN_SHARE * len(v)}

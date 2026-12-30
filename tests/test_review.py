@@ -229,4 +229,79 @@ print("пересмотр: новые источники защищены, во�
 
 # ---------- 3. сборщик целиком: пересмотр раз в неделю внутри обычного прогона ----------
 assert review.due(SourceBook(Path(tempfile.mkdtemp()) / "s.json", seed=SEED), 7, NOW)
+
+# ---------- 3. пальцы влияют на отбор статей ----------
+def votes(sid, ups=0, downs=0, at=None, start=0):
+    at = at or iso(NOW - timedelta(days=2))
+    return {f"{sid}-v{start + i}": {"v": 1 if i < ups else -1, "at": at, "s": sid} for i in range(ups + downs)}
+
+
+def bonus_of(ratings, posts=None, items=None):
+    f = fbmod.Feedback()
+    f.merge(device_file(ratings=ratings))
+    return fbmod.vote_bonus(f, posts or {}, items or {}, now=NOW)
+
+
+assert bonus_of({}) == {}
+assert bonus_of(votes("aa", ups=2)) == {} and bonus_of(votes("aa", downs=2)) == {}  # пара нажатий ничего не меняет
+assert bonus_of({**votes("aa", ups=3), **votes("bb", downs=3)}) == {"aa": 1, "bb": -1}
+assert bonus_of(votes("aa", ups=30)) == {"aa": 1}  # больше ±1 не бывает
+assert bonus_of(votes("aa", ups=10, downs=7)) == {}  # перевес не явный
+assert bonus_of(votes("aa", ups=5, at=iso(NOW - timedelta(days=60)))) == {}  # старше 8 недель
+# «Мнения»: оценивается автор, а не вся соцсеть; подборка TLDR — сайт статьи
+v = {**votes("xposts", downs=3), **votes("tldrai", ups=3)}
+assert bonus_of(v, posts={f"xposts-v{i}": {"source": "xposts", "handle": "someone"} for i in range(3)},
+                items={f"tldrai-v{i}": {"source": "tldrai", "via": "openai.com"} for i in range(3)}) \
+    == {"@someone": -1, "site:openai.com": 1}
+assert [build.with_bonus(*a) for a in ((10, 1), (1, -1), (6, 1), (7, -1), (0, 1))] == [10, 1, 7, 6, 0]
+
+
+class FakeWriter:
+    """Оценка — число в конце заголовка; перевод не нужен (max_translations_per_run=0)."""
+    llm = type("L", (), {"name": "fake", "label": "fake", "models": {"translate": "t"}})()
+
+    def __init__(self):
+        self.scored = []
+
+    def score(self, p):
+        self.scored.append(p.id)
+        return int(p.title.rsplit(" ", 1)[1]), "тест"
+
+    def abstract(self, p):
+        return {"title_ru": p.title, "abstract_ru": "текст"}
+
+
+def run_with(data, ratings):
+    """Прогон: у аналитики (порог 7) и новостей (порог 6) по посту с оценками 5, 6, 7."""
+    real_now = datetime.now(timezone.utc)
+    f = fbmod.Feedback()
+    f.merge(device_file(ratings=ratings))
+    data.sources.data["last_review"] = iso(real_now)  # пересмотр в этом прогоне не нужен
+    w = FakeWriter()
+
+    def fetch(feed):
+        return [build.Post(id=f"{feed['id']}-s{n}", feed=feed, title=f"Post {n}", url=f"{feed['site']}/s/{n}",
+                           published=real_now - timedelta(hours=5), html=TEXT) for n in (5, 6, 7)]
+    rcfg = build.Config(max_translations_per_run=0, sections_force=True)
+    build.run(rcfg, data, w, build.Vault("pw", None, 1000), fetch=fetch, article=lambda *a, **k: None, fb=f)
+    return {pid: it["score"] for pid, it in data.items.items()}, w
+
+
+now_iso = iso(datetime.now(timezone.utc))
+data, _ = make_data(None)
+shown, w = run_with(data, {})
+assert shown == {"aa-s7": 7, "bb-s7": 7, "cc-s7": 7, "nn-s6": 6, "nn-s7": 7, "mm-s6": 6, "mm-s7": 7}, shown  # как раньше
+
+data, _ = make_data(None)
+ratings = {**votes("aa", ups=3, at=now_iso), **votes("bb", downs=3, at=now_iso), **votes("mm", downs=3, at=now_iso)}
+shown, w = run_with(data, ratings)
+assert shown == {"aa-s6": 7, "aa-s7": 8, "cc-s7": 7, "nn-s6": 6, "nn-s7": 7, "mm-s7": 6}, shown
+assert data.state["posts"]["bb-s7"]["score"] == 7 and data.state["posts"]["bb-s7"]["status"] == "skipped"
+# следующий прогон с теми же оценками: ничего не оценивается заново и не меняется
+again, w = run_with(data, ratings)
+assert again == shown and w.scored == [], (again, w.scored)
+# 👎 сняты: пропущенный текст появляется без повторной оценки моделью
+again, w = run_with(data, votes("aa", ups=3, at=now_iso))
+assert again["bb-s7"] == 7 and again["mm-s6"] == 6 and w.scored == [], (again, w.scored)
+print("отбор: 👍 и 👎 сдвигают оценку статьи на 1 при явном перевесе — ok")
 print("ВСЕ ПРОВЕРКИ ПЕРЕСМОТРА ПРОЙДЕНЫ")
