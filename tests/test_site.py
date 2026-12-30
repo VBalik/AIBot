@@ -696,6 +696,25 @@ with sync_playwright() as p:
     assert box_s["x"] < box_b["x"] < box_n["x"] < box_a["x"] and box_a["x"] + box_a["width"] <= 1680 + 1, (box_s, box_b, box_n, box_a)
     wp.wait_for_timeout(300)
     wp.screenshot(path=str(OUT / "6-ipad.png"))
+    # компьютер: источники, не поместившиеся в строку, листаются колесом и стрелками (22.12.2026)
+    st = '.strip[data-kind="analysis"]'
+    fits = lambda sel: wp.evaluate("""(sel) => { const b = document.querySelector(sel).getBoundingClientRect(),
+        f = document.querySelector(sel).closest('.filters').getBoundingClientRect(); return b.left >= f.left - 1 && b.right <= f.right + 1; }""", sel)
+    # в тестовых данных источников мало, поэтому строка сужается
+    wp.add_style_tag(content=f"{st} {{ width: 130px }}")
+    wp.wait_for_selector(f"{st}.can-next:not(.can-prev)")
+    assert wp.is_visible(f"{st} .nudge.next") and wp.is_hidden(f"{st} .nudge.prev") and not fits(f"{st} .filters > :last-child")
+    wp.hover(f'{st} button[data-f="all"]')
+    wp.mouse.wheel(0, 600)
+    wp.wait_for_selector(f"{st}.can-prev:not(.can-next)")
+    assert fits(f"{st} .filters > :last-child")
+    for _ in range(6):
+        if wp.is_hidden(f"{st} .nudge.prev"):
+            break
+        wp.click(f"{st} .nudge.prev")
+        wp.wait_for_timeout(500)
+    assert wp.eval_on_selector(f"{st} .filters", "f => f.scrollLeft") <= 1 and fits(f"{st} .filters > :first-child")
+    wp.add_style_tag(content=f"{st} {{ width: auto !important }}")
     # компьютер (мышь): кнопка «Обновить» и клавиша R вместо жеста «потяните вниз»
     assert wp.is_visible("#refresh-btn")
     fresh2 = copy.deepcopy(ITEM["latentspace"])
