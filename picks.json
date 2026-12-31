@@ -1,6 +1,149 @@
 {
- "at": "2026-12-31T05:02:19Z",
+ "at": "2026-12-31T17:03:12Z",
  "posts": [
+  {
+   "url": "https://x.com/addyosmani/status/2138534760326774900",
+   "handle": "addyosmani",
+   "name": "Addy Osmani",
+   "likes": 1728,
+   "replies": 259,
+   "reposts": 124,
+   "quotes": 39,
+   "views": 175851,
+   "why": "Разбор, как циклы проверки coding-агентов учатся на пропущенных багах"
+  },
+  {
+   "url": "https://x.com/emollick/status/2138565028135735790",
+   "handle": "emollick",
+   "name": "Ethan Mollick",
+   "likes": 711,
+   "replies": 236,
+   "reposts": 58,
+   "quotes": 32,
+   "views": 64167,
+   "why": "Опыт: Claude за ночь построил карту всех людей, когда-либо живших"
+  },
+  {
+   "url": "https://x.com/ClementDelangue/status/2138630362536518061",
+   "handle": "ClementDelangue",
+   "name": "Clément Delangue",
+   "likes": 420,
+   "replies": 194,
+   "reposts": 28,
+   "quotes": 28,
+   "views": 31144,
+   "why": "Вопрос, станет ли 2027 годом p(doom) или p(orwell)"
+  },
+  {
+   "url": "https://x.com/rasbt/status/2138643560694157364",
+   "handle": "rasbt",
+   "name": "Sebastian Raschka",
+   "likes": 595,
+   "replies": 66,
+   "reposts": 99,
+   "quotes": 16,
+   "views": 20898,
+   "why": "Обзор состояния LLM в 2026 и прогнозы на 2027"
+  },
+  {
+   "url": "https://x.com/emollick/status/2138523476323614865",
+   "handle": "emollick",
+   "name": "Ethan Mollick",
+   "likes": 277,
+   "replies": 124,
+   "reposts": 23,
+   "quotes": 14,
+   "views": 23176,
+   "why": "Доступ учёных к frontier-моделям назван нерешённой проблемой распределения"
+  },
+  {
+   "url": "https://x.com/mattyglesias/status/2138616069455782177",
+   "handle": "mattyglesias",
+   "name": "Matthew Yglesias",
+   "likes": 430,
+   "replies": 61,
+   "reposts": 21,
+   "quotes": 10,
+   "views": 32485,
+   "why": "ИИ даёт прирост продуктивности, но пока не меняет жильё, медицину и сети"
+  },
+  {
+   "url": "https://x.com/natolambert/status/2138661255640416536",
+   "handle": "natolambert",
+   "name": "Nathan Lambert",
+   "likes": 89,
+   "replies": 33,
+   "reposts": 2,
+   "quotes": 6,
+   "views": 5403,
+   "why": "Китайская открытая модель на чипах Ascend вошла в топ-10 Artificial Analysis"
+  },
+  {
+   "url": "https://x.com/GeoffreyHuntley/status/2138617417710588031",
+   "handle": "GeoffreyHuntley",
+   "name": "Geoffrey Huntley",
+   "likes": 110,
+   "replies": 23,
+   "reposts": 10,
+   "quotes": 7,
+   "views": 8921,
+   "why": "Собрал quine-реле на 9502 языках с помощью coding-агента"
+  },
+  {
+   "url": "https://x.com/GaryMarcus/status/2138630020767871368",
+   "handle": "GaryMarcus",
+   "name": "Gary Marcus",
+   "likes": 126,
+   "replies": 29,
+   "reposts": 8,
+   "quotes": 2,
+   "views": 10578,
+   "why": "Сомневается не в беспилотниках, а в сроках и обещаниях Маска"
+  },
+  {
+   "url": "https://x.com/togelius/status/2138589604944998665",
+   "handle": "togelius",
+   "name": "Julian Togelius",
+   "likes": 183,
+   "replies": 13,
+   "reposts": 24,
+   "quotes": 0,
+   "views": 6010,
+   "why": "Контраст открытых моделей автократии и жёстко контролируемых моделей демократии"
+  },
+  {
+   "url": "https://x.com/Noahpinion/status/2138588637285798032",
+   "handle": "Noahpinion",
+   "name": "Noah Smith",
+   "likes": 161,
+   "replies": 14,
+   "reposts": 11,
+   "quotes": 2,
+   "views": 16243,
+   "why": "Спор вокруг Pangram и аргумент за право писать с помощью ИИ"
+  },
+  {
+   "url": "https://x.com/GaryMarcus/status/2138634758619844811",
+   "handle": "GaryMarcus",
+   "name": "Gary Marcus",
+   "likes": 57,
+   "replies": 19,
+   "reposts": 5,
+   "quotes": 1,
+   "views": 5105,
+   "why": "Для понимания мира ИИ нужна ещё не открытая наука, не только инженерия"
+  },
+  {
+   "url": "https://x.com/TheZvi/status/2138665633965281300",
+   "handle": "TheZvi",
+   "name": "Zvi Mowshowitz",
+   "likes": 9,
+   "replies": 0,
+   "reposts": 1,
+   "quotes": 0,
+   "views": 2752,
+   "why": "Годовой обзор ИИ: возможности моделей, трекинг Anthropic и безопасность лабораторий"
+  },
   {
    "url": "https://x.com/DarioAmodei/status/2138418069097906601",
    "handle": "DarioAmodei",
@@ -77,149 +220,6 @@
    "quotes": 21,
    "views": 90239,
    "why": "Подкастер разбирает успехи LLM в разработке и проблему continual learning"
-  },
-  {
-   "url": "https://x.com/dwarkesh_sp/status/2138458383166705694",
-   "handle": "dwarkesh_sp",
-   "name": "Dwarkesh Patel",
-   "likes": 1507,
-   "replies": 110,
-   "reposts": 52,
-   "quotes": 15,
-   "views": 67147,
-   "why": "Разбор потребительского излишка от дешёвого программного труда ИИ"
-  },
-  {
-   "url": "https://x.com/theo/status/2138386655224758535",
-   "handle": "theo",
-   "name": "Theo Browne",
-   "likes": 1516,
-   "replies": 75,
-   "reposts": 44,
-   "quotes": 10,
-   "views": 107858,
-   "why": "Инженер фиксирует, насколько изменилась разработка ПО в эпоху ИИ"
-  },
-  {
-   "url": "https://x.com/swyx/status/2138456364330443216",
-   "handle": "swyx",
-   "name": "Shawn Wang",
-   "likes": 163,
-   "replies": 66,
-   "reposts": 4,
-   "quotes": 3,
-   "views": 16420,
-   "why": "Инженер критикует ложные срабатывания детектора ИИ-текста Pangram"
-  },
-  {
-   "url": "https://x.com/swyx/status/2138376309608955908",
-   "handle": "swyx",
-   "name": "Shawn Wang",
-   "likes": 141,
-   "replies": 50,
-   "reposts": 10,
-   "quotes": 3,
-   "views": 10377,
-   "why": "Формулирует ограничения ИИ-систем: интеллект, контекст, эффективность, пропускная способность"
-  },
-  {
-   "url": "https://x.com/GaryMarcus/status/2138429336734892168",
-   "handle": "GaryMarcus",
-   "name": "Gary Marcus",
-   "likes": 203,
-   "replies": 45,
-   "reposts": 38,
-   "quotes": 7,
-   "views": 11835,
-   "why": "Критик ИИ сопоставляет автопилот с давними обещаниями Маска"
-  },
-  {
-   "url": "https://x.com/EMostaque/status/2138321823230275627",
-   "handle": "EMostaque",
-   "name": "Emad Mostaque",
-   "likes": 258,
-   "replies": 37,
-   "reposts": 7,
-   "quotes": 3,
-   "views": 15405,
-   "why": "Основатель Stability описывает опыт роя агентов над релизом Lean"
-  },
-  {
-   "url": "https://x.com/GaryMarcus/status/2138462041442513171",
-   "handle": "GaryMarcus",
-   "name": "Gary Marcus",
-   "likes": 174,
-   "replies": 25,
-   "reposts": 34,
-   "quotes": 5,
-   "views": 11949,
-   "why": "Критик указывает на пределы Cybercab и полного автопилота"
-  },
-  {
-   "url": "https://x.com/CaseyNewton/status/2138405543316435104",
-   "handle": "CaseyNewton",
-   "name": "Casey Newton",
-   "likes": 172,
-   "replies": 7,
-   "reposts": 4,
-   "quotes": 2,
-   "views": 9057,
-   "why": "Журналист обсуждает, как ИИ меняет создание софта и игровых идей"
-  },
-  {
-   "url": "https://x.com/GergelyOrosz/status/2138242345594433759",
-   "handle": "GergelyOrosz",
-   "name": "Gergely Orosz",
-   "likes": 3806,
-   "replies": 109,
-   "reposts": 153,
-   "quotes": 21,
-   "views": 96073,
-   "why": "Критика повторных промахов Anthropic и отказа возвращать деньги"
-  },
-  {
-   "url": "https://x.com/GergelyOrosz/status/2138185853088199059",
-   "handle": "GergelyOrosz",
-   "name": "Gergely Orosz",
-   "likes": 2683,
-   "replies": 138,
-   "reposts": 157,
-   "quotes": 37,
-   "views": 189598,
-   "why": "Утверждает, что Opus 5.6 снимает работу разработчиков и Anthropic теряет инженеров"
-  },
-  {
-   "url": "https://x.com/amasad/status/2138187559565971732",
-   "handle": "amasad",
-   "name": "Amjad Masad",
-   "likes": 1808,
-   "replies": 93,
-   "reposts": 147,
-   "quotes": 18,
-   "views": 58578,
-   "why": "Считает многих работников ИИ мизантропами и защищает ИИ как инструмент под контролем человека"
-  },
-  {
-   "url": "https://x.com/emollick/status/2138241201019277808",
-   "handle": "emollick",
-   "name": "Ethan Mollick",
-   "likes": 1012,
-   "replies": 213,
-   "reposts": 93,
-   "quotes": 31,
-   "views": 44284,
-   "why": "Сравнивает нынешний сдвиг ИИ с электрификацией и высадкой на Луну"
-  },
-  {
-   "url": "https://x.com/levie/status/2138161568659677228",
-   "handle": "levie",
-   "name": "Aaron Levie",
-   "likes": 331,
-   "replies": 112,
-   "reposts": 14,
-   "quotes": 15,
-   "views": 43430,
-   "why": "ИИ-кодинг смещает работу к интересным задачам и ускоряет обратную связь клиентов"
   }
  ]
 }
