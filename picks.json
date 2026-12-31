@@ -1,6 +1,171 @@
 {
- "at": "2026-12-30T17:02:46Z",
+ "at": "2026-12-31T05:02:19Z",
  "posts": [
+  {
+   "url": "https://x.com/DarioAmodei/status/2138418069097906601",
+   "handle": "DarioAmodei",
+   "name": "Dario Amodei",
+   "likes": 5568,
+   "replies": 3577,
+   "reposts": 477,
+   "quotes": 1044,
+   "views": 1257916,
+   "why": "Глава Anthropic ставит безопасность выше темпа разработки моделей"
+  },
+  {
+   "url": "https://x.com/elonmusk/status/2138338069463912780",
+   "handle": "elonmusk",
+   "name": "Elon Musk",
+   "likes": 37595,
+   "replies": 1245,
+   "reposts": 3821,
+   "quotes": 929,
+   "views": 2646066,
+   "why": "Основатель xAI оспаривает отчёт о данных Claude и обучении Grok"
+  },
+  {
+   "url": "https://x.com/OfficialLoganK/status/2138359792116875559",
+   "handle": "OfficialLoganK",
+   "name": "Logan Kilpatrick",
+   "likes": 3793,
+   "replies": 332,
+   "reposts": 109,
+   "quotes": 55,
+   "views": 239047,
+   "why": "Инженер предупреждает: рыночный попутный ветер ИИ легко принять за личный гений"
+  },
+  {
+   "url": "https://x.com/theo/status/2138397215387447458",
+   "handle": "theo",
+   "name": "Theo Browne",
+   "likes": 1815,
+   "replies": 253,
+   "reposts": 54,
+   "quotes": 47,
+   "views": 162269,
+   "why": "Практик описывает вред памяти и истории агентов в Claude Code и Codex"
+  },
+  {
+   "url": "https://x.com/GavinSBaker/status/2138356558606024761",
+   "handle": "GavinSBaker",
+   "name": "Gavin Baker",
+   "likes": 2856,
+   "replies": 227,
+   "reposts": 359,
+   "quotes": 55,
+   "views": 412763,
+   "why": "Аналитик оценивает долю токенов Claude в обучении Grok как ничтожную"
+  },
+  {
+   "url": "https://x.com/NateSilver538/status/2138368969228890532",
+   "handle": "NateSilver538",
+   "name": "Nate Silver",
+   "likes": 2799,
+   "replies": 162,
+   "reposts": 326,
+   "quotes": 63,
+   "views": 313754,
+   "why": "Аналитик прогнозирует рост общественного отторжения обещаний ИИ-лабораторий"
+  },
+  {
+   "url": "https://x.com/dwarkesh_sp/status/2138374174221725769",
+   "handle": "dwarkesh_sp",
+   "name": "Dwarkesh Patel",
+   "likes": 1232,
+   "replies": 113,
+   "reposts": 67,
+   "quotes": 21,
+   "views": 90239,
+   "why": "Подкастер разбирает успехи LLM в разработке и проблему continual learning"
+  },
+  {
+   "url": "https://x.com/dwarkesh_sp/status/2138458383166705694",
+   "handle": "dwarkesh_sp",
+   "name": "Dwarkesh Patel",
+   "likes": 1507,
+   "replies": 110,
+   "reposts": 52,
+   "quotes": 15,
+   "views": 67147,
+   "why": "Разбор потребительского излишка от дешёвого программного труда ИИ"
+  },
+  {
+   "url": "https://x.com/theo/status/2138386655224758535",
+   "handle": "theo",
+   "name": "Theo Browne",
+   "likes": 1516,
+   "replies": 75,
+   "reposts": 44,
+   "quotes": 10,
+   "views": 107858,
+   "why": "Инженер фиксирует, насколько изменилась разработка ПО в эпоху ИИ"
+  },
+  {
+   "url": "https://x.com/swyx/status/2138456364330443216",
+   "handle": "swyx",
+   "name": "Shawn Wang",
+   "likes": 163,
+   "replies": 66,
+   "reposts": 4,
+   "quotes": 3,
+   "views": 16420,
+   "why": "Инженер критикует ложные срабатывания детектора ИИ-текста Pangram"
+  },
+  {
+   "url": "https://x.com/swyx/status/2138376309608955908",
+   "handle": "swyx",
+   "name": "Shawn Wang",
+   "likes": 141,
+   "replies": 50,
+   "reposts": 10,
+   "quotes": 3,
+   "views": 10377,
+   "why": "Формулирует ограничения ИИ-систем: интеллект, контекст, эффективность, пропускная способность"
+  },
+  {
+   "url": "https://x.com/GaryMarcus/status/2138429336734892168",
+   "handle": "GaryMarcus",
+   "name": "Gary Marcus",
+   "likes": 203,
+   "replies": 45,
+   "reposts": 38,
+   "quotes": 7,
+   "views": 11835,
+   "why": "Критик ИИ сопоставляет автопилот с давними обещаниями Маска"
+  },
+  {
+   "url": "https://x.com/EMostaque/status/2138321823230275627",
+   "handle": "EMostaque",
+   "name": "Emad Mostaque",
+   "likes": 258,
+   "replies": 37,
+   "reposts": 7,
+   "quotes": 3,
+   "views": 15405,
+   "why": "Основатель Stability описывает опыт роя агентов над релизом Lean"
+  },
+  {
+   "url": "https://x.com/GaryMarcus/status/2138462041442513171",
+   "handle": "GaryMarcus",
+   "name": "Gary Marcus",
+   "likes": 174,
+   "replies": 25,
+   "reposts": 34,
+   "quotes": 5,
+   "views": 11949,
+   "why": "Критик указывает на пределы Cybercab и полного автопилота"
+  },
+  {
+   "url": "https://x.com/CaseyNewton/status/2138405543316435104",
+   "handle": "CaseyNewton",
+   "name": "Casey Newton",
+   "likes": 172,
+   "replies": 7,
+   "reposts": 4,
+   "quotes": 2,
+   "views": 9057,
+   "why": "Журналист обсуждает, как ИИ меняет создание софта и игровых идей"
+  },
   {
    "url": "https://x.com/GergelyOrosz/status/2138242345594433759",
    "handle": "GergelyOrosz",
@@ -55,171 +220,6 @@
    "quotes": 15,
    "views": 43430,
    "why": "ИИ-кодинг смещает работу к интересным задачам и ускоряет обратную связь клиентов"
-  },
-  {
-   "url": "https://x.com/swyx/status/2138169464818458839",
-   "handle": "swyx",
-   "name": "Shawn Wang",
-   "likes": 216,
-   "replies": 78,
-   "reposts": 3,
-   "quotes": 9,
-   "views": 27784,
-   "why": "Защищает технически грамотную журналистику об ИИ на фоне спора вокруг Ванга"
-  },
-  {
-   "url": "https://x.com/hardmaru/status/2138163121869181067",
-   "handle": "hardmaru",
-   "name": "David Ha",
-   "likes": 112,
-   "replies": 17,
-   "reposts": 15,
-   "quotes": 4,
-   "views": 17966,
-   "why": "Фундаментальные модели быстро теряют ценность; нужна дешёвая фабрика моделей и оркестрация"
-  },
-  {
-   "url": "https://x.com/svpino/status/2138278433843233102",
-   "handle": "svpino",
-   "name": "Santiago",
-   "likes": 34,
-   "replies": 55,
-   "reposts": 3,
-   "quotes": 2,
-   "views": 5600,
-   "why": "Опыт: ночные агенты складывают неподтверждённые находки в черновики GitHub issues"
-  },
-  {
-   "url": "https://x.com/alexandr_wang/status/2138041488231879045",
-   "handle": "alexandr_wang",
-   "name": "Alexandr Wang",
-   "likes": 15268,
-   "replies": 6051,
-   "reposts": 800,
-   "quotes": 1825,
-   "views": 5086992,
-   "why": "Извинение за провокационные частные высказывания о будущем ИИ"
-  },
-  {
-   "url": "https://x.com/simonw/status/2138085313545457866",
-   "handle": "simonw",
-   "name": "Simon Willison",
-   "likes": 2772,
-   "replies": 334,
-   "reposts": 116,
-   "quotes": 68,
-   "views": 106747,
-   "why": "Практический опыт голосового управления 3D-моделированием через ИИ"
-  },
-  {
-   "url": "https://x.com/hlntnr/status/2138042531569188966",
-   "handle": "hlntnr",
-   "name": "Helen Toner",
-   "likes": 2419,
-   "replies": 79,
-   "reposts": 381,
-   "quotes": 46,
-   "views": 335712,
-   "why": "Разбор последствий кражи весов модели Google для злоупотреблений и дистилляции"
-  },
-  {
-   "url": "https://x.com/GaryMarcus/status/2138023659482833123",
-   "handle": "GaryMarcus",
-   "name": "Gary Marcus",
-   "likes": 1791,
-   "replies": 61,
-   "reposts": 348,
-   "quotes": 15,
-   "views": 34070,
-   "why": "Недоверие к бигтеху связывает с презрением к людям, не только со шпионажем"
-  },
-  {
-   "url": "https://x.com/emollick/status/2138056263346880609",
-   "handle": "emollick",
-   "name": "Ethan Mollick",
-   "likes": 854,
-   "replies": 126,
-   "reposts": 46,
-   "quotes": 11,
-   "views": 103218,
-   "why": "Отмечает разрыв между публичными заявлениями Microsoft и прогнозами Сулеймана"
-  },
-  {
-   "url": "https://x.com/bindureddy/status/2137969801016557762",
-   "handle": "bindureddy",
-   "name": "Bindu Reddy",
-   "likes": 809,
-   "replies": 128,
-   "reposts": 27,
-   "quotes": 6,
-   "views": 32432,
-   "why": "Опыт: Google Neon с первого раза решил длинный анализ данных после неудач других моделей"
-  },
-  {
-   "url": "https://x.com/CaseyNewton/status/2138015095263510711",
-   "handle": "CaseyNewton",
-   "name": "Casey Newton",
-   "likes": 664,
-   "replies": 33,
-   "reposts": 36,
-   "quotes": 7,
-   "views": 77781,
-   "why": "Разбор возможной кражи весов Gemini и последствий для начала 2027"
-  },
-  {
-   "url": "https://x.com/natolambert/status/2138030119222653097",
-   "handle": "natolambert",
-   "name": "Nathan Lambert",
-   "likes": 639,
-   "replies": 14,
-   "reposts": 27,
-   "quotes": 9,
-   "views": 50724,
-   "why": "Прогноз январской волны релизов китайских моделей к Китайскому Новому году"
-  },
-  {
-   "url": "https://x.com/rasbt/status/2137965478236827950",
-   "handle": "rasbt",
-   "name": "Sebastian Raschka",
-   "likes": 593,
-   "replies": 62,
-   "reposts": 21,
-   "quotes": 5,
-   "views": 29119,
-   "why": "Опыт: отказ от Claude Desktop с марта уберёг от проблемы Umber Finch"
-  },
-  {
-   "url": "https://x.com/GaryMarcus/status/2138019660373413891",
-   "handle": "GaryMarcus",
-   "name": "Gary Marcus",
-   "likes": 406,
-   "replies": 47,
-   "reposts": 71,
-   "quotes": 7,
-   "views": 26255,
-   "why": "Критика тезиса исследователя Anthropic, что развитие возможностей оправдано даже при риске гибели"
-  },
-  {
-   "url": "https://x.com/AravSrinivas/status/2138040222042685441",
-   "handle": "AravSrinivas",
-   "name": "Aravind Srinivas",
-   "likes": 327,
-   "replies": 84,
-   "reposts": 21,
-   "quotes": 10,
-   "views": 43012,
-   "why": "Большинство токенов Perplexity уже агенты, и эта доля будет расти"
-  },
-  {
-   "url": "https://x.com/bindureddy/status/2138117952079528375",
-   "handle": "bindureddy",
-   "name": "Bindu Reddy",
-   "likes": 321,
-   "replies": 43,
-   "reposts": 57,
-   "quotes": 8,
-   "views": 10577,
-   "why": "Предупреждает об отказах на исследовательские запросы, запретах open-source и слежке"
   }
  ]
 }
