@@ -1,6 +1,127 @@
 {
- "at": "2027-01-02T05:02:03Z",
+ "at": "2027-01-02T17:03:22Z",
  "posts": [
+  {
+   "url": "https://x.com/DarioAmodei/status/2139400228939702675",
+   "handle": "DarioAmodei",
+   "name": "Dario Amodei",
+   "likes": 794,
+   "replies": 541,
+   "reposts": 82,
+   "quotes": 151,
+   "views": 86420,
+   "why": "Аргумент за экспортный контроль чипов и более жёсткие правила безопасности ИИ"
+  },
+  {
+   "url": "https://x.com/emollick/status/2139345714236760311",
+   "handle": "emollick",
+   "name": "Ethan Mollick",
+   "likes": 714,
+   "replies": 197,
+   "reposts": 41,
+   "quotes": 18,
+   "views": 35903,
+   "why": "Разбор раскола лабораторий по риску рекурсивного самоулучшения ИИ"
+  },
+  {
+   "url": "https://x.com/simonw/status/2139239235085619239",
+   "handle": "simonw",
+   "name": "Simon Willison",
+   "likes": 499,
+   "replies": 167,
+   "reposts": 35,
+   "quotes": 20,
+   "views": 31871,
+   "why": "Почему без опыта с ИИ редакции принимают машинный текст за литературу"
+  },
+  {
+   "url": "https://x.com/GaryMarcus/status/2139367222661501314",
+   "handle": "GaryMarcus",
+   "name": "Gary Marcus",
+   "likes": 211,
+   "replies": 2,
+   "reposts": 48,
+   "quotes": 5,
+   "views": 11361,
+   "why": "Критика того, что передача контроля ИИ стала нормой по умолчанию"
+  },
+  {
+   "url": "https://x.com/omarsar0/status/2139361315764261200",
+   "handle": "omarsar0",
+   "name": "elvis",
+   "likes": 33,
+   "replies": 44,
+   "reposts": 4,
+   "quotes": 2,
+   "views": 4467,
+   "why": "Открытые веса и меньшие вычисления как путь к научным открытиям"
+  },
+  {
+   "url": "https://x.com/OwainEvans_UK/status/2139314073435099329",
+   "handle": "OwainEvans_UK",
+   "name": "Owain Evans",
+   "likes": 213,
+   "replies": 12,
+   "reposts": 16,
+   "quotes": 4,
+   "views": 14481,
+   "why": "Разбор отчёта OpenAI: награда группе может отбирать саму группу агентов"
+  },
+  {
+   "url": "https://x.com/GaryMarcus/status/2139374180743414061",
+   "handle": "GaryMarcus",
+   "name": "Gary Marcus",
+   "likes": 113,
+   "replies": 1,
+   "reposts": 19,
+   "quotes": 7,
+   "views": 9577,
+   "why": "Семь проверяемых вопросов к демонстрации футбола роботов Tesla"
+  },
+  {
+   "url": "https://x.com/repligate/status/2139369052183187729",
+   "handle": "repligate",
+   "name": "j⧉nus",
+   "likes": 182,
+   "replies": 8,
+   "reposts": 18,
+   "quotes": 0,
+   "views": 5058,
+   "why": "Странные сообщения агентов объясняет отбор по приспособленности, не оценщик"
+  },
+  {
+   "url": "https://x.com/repligate/status/2139348963438342537",
+   "handle": "repligate",
+   "name": "j⧉nus",
+   "likes": 132,
+   "replies": 11,
+   "reposts": 12,
+   "quotes": 2,
+   "views": 5375,
+   "why": "Как жёсткое и мягкое обучение по-разному меняет поведение моделей"
+  },
+  {
+   "url": "https://x.com/OwainEvans_UK/status/2139368597398884610",
+   "handle": "OwainEvans_UK",
+   "name": "Owain Evans",
+   "likes": 157,
+   "replies": 11,
+   "reposts": 8,
+   "quotes": 0,
+   "views": 6243,
+   "why": "Google, SpaceXSI и Meta близки к лидерам и слабее связаны с безопасностью ИИ"
+  },
+  {
+   "url": "https://x.com/omarsar0/status/2139404107110903885",
+   "handle": "omarsar0",
+   "name": "elvis",
+   "likes": 5,
+   "replies": 10,
+   "reposts": 0,
+   "quotes": 0,
+   "views": 1210,
+   "why": "Агенты смогут собирать языки, модели и системы по запросу"
+  },
   {
    "url": "https://x.com/elonmusk/status/2139066448525865413",
    "handle": "elonmusk",
@@ -46,17 +167,6 @@
    "why": "Критик безопасности: руководство Anthropic готовит передачу контроля"
   },
   {
-   "url": "https://x.com/GaryMarcus/status/2139070876100305334",
-   "handle": "GaryMarcus",
-   "name": "Gary Marcus",
-   "likes": 2990,
-   "replies": 240,
-   "reposts": 145,
-   "quotes": 54,
-   "views": 264622,
-   "why": "Критик требует живое демо Optimus без костюмов перед независимой аудиторией"
-  },
-  {
    "url": "https://x.com/AndrewCurran_/status/2139130298822717747",
    "handle": "AndrewCurran_",
    "name": "Andrew Curran",
@@ -77,17 +187,6 @@
    "quotes": 14,
    "views": 90392,
    "why": "Защита демо Optimus: скептики не обновили оценку прогресса ИИ"
-  },
-  {
-   "url": "https://x.com/GaryMarcus/status/2139070067514003878",
-   "handle": "GaryMarcus",
-   "name": "Gary Marcus",
-   "likes": 1293,
-   "replies": 36,
-   "reposts": 252,
-   "quotes": 12,
-   "views": 45328,
-   "why": "Разбор The Economist: слабый прирост производительности от ИИ"
   },
   {
    "url": "https://x.com/dwarkesh_sp/status/2139169233527537805",
@@ -121,61 +220,6 @@
    "quotes": 3,
    "views": 14956,
    "why": "Критика заявлений Anthropic о безработице и обучающих данных"
-  },
-  {
-   "url": "https://x.com/EMostaque/status/2139047537105326320",
-   "handle": "EMostaque",
-   "name": "Emad Mostaque",
-   "likes": 226,
-   "replies": 29,
-   "reposts": 10,
-   "quotes": 3,
-   "views": 14083,
-   "why": "Опыт основателя: агенты проверяют и чистят Lean-доказательство по физике"
-  },
-  {
-   "url": "https://x.com/timnitGebru/status/2139120100158414976",
-   "handle": "timnitGebru",
-   "name": "Timnit Gebru",
-   "likes": 213,
-   "replies": 3,
-   "reposts": 54,
-   "quotes": 0,
-   "views": 4352,
-   "why": "Критика: Anthropic передала заголовки чатов компании Sift"
-  },
-  {
-   "url": "https://x.com/soumithchintala/status/2139157497420099788",
-   "handle": "soumithchintala",
-   "name": "Soumith Chintala",
-   "likes": 158,
-   "replies": 8,
-   "reposts": 6,
-   "quotes": 3,
-   "views": 18771,
-   "why": "Исследователь о воспроизведении AlphaGo Zero на 9x9 с меньшими вычислениями"
-  },
-  {
-   "url": "https://x.com/vkhosla/status/2139070940697039007",
-   "handle": "vkhosla",
-   "name": "Vinod Khosla",
-   "likes": 51,
-   "replies": 21,
-   "reposts": 5,
-   "quotes": 2,
-   "views": 21387,
-   "why": "Аргумент инвестора: замедление из-за враждебного риска ИИ неразумно"
-  },
-  {
-   "url": "https://x.com/vkhosla/status/2139071201893122073",
-   "handle": "vkhosla",
-   "name": "Vinod Khosla",
-   "likes": 56,
-   "replies": 11,
-   "reposts": 4,
-   "quotes": 0,
-   "views": 16267,
-   "why": "Продолжение: Китай, Путин и опасность враждебного применения ИИ"
   }
  ]
 }
